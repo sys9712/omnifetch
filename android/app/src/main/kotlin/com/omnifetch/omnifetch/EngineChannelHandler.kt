@@ -3,6 +3,7 @@ package com.omnifetch.omnifetch
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
@@ -11,6 +12,7 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,7 +38,11 @@ class EngineChannelHandler(
 
     private val methodChannel = MethodChannel(messenger, "com.omnifetch.app/engine")
     private val eventChannel = EventChannel(messenger, "com.omnifetch.app/progress")
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.e("OmniFetchEngine", "Uncaught coroutine error", throwable)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+
     @Volatile
     private var initialized = false
 
@@ -52,9 +58,10 @@ class EngineChannelHandler(
                     try {
                         ensureInitialized()
                         withContext(Dispatchers.Main) { result.success(null) }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e("OmniFetchEngine", "initialize failed", e)
                         withContext(Dispatchers.Main) {
-                            result.error("INIT_ERROR", e.message, null)
+                            result.error("INIT_ERROR", e.message ?: e.toString(), null)
                         }
                     }
                 }
@@ -77,9 +84,10 @@ class EngineChannelHandler(
                         }
                         val response = YoutubeDL.getInstance().execute(req)
                         withContext(Dispatchers.Main) { result.success(response.out) }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e("OmniFetchEngine", "fetchMetadata failed", e)
                         withContext(Dispatchers.Main) {
-                            result.error("METADATA_ERROR", e.message, null)
+                            result.error("METADATA_ERROR", e.message ?: e.toString(), null)
                         }
                     }
                 }
@@ -95,9 +103,10 @@ class EngineChannelHandler(
                         ensureInitialized()
                         DownloadForegroundService.startDownload(context, taskId, title, url, args)
                         withContext(Dispatchers.Main) { result.success(null) }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e("OmniFetchEngine", "startDownload failed", e)
                         withContext(Dispatchers.Main) {
-                            result.error("START_ERROR", e.message, null)
+                            result.error("START_ERROR", e.message ?: e.toString(), null)
                         }
                     }
                 }
@@ -105,7 +114,11 @@ class EngineChannelHandler(
 
             "cancelDownload" -> {
                 val taskId = call.argument<String>("taskId") ?: ""
-                DownloadForegroundService.cancelDownload(context, taskId)
+                try {
+                    DownloadForegroundService.cancelDownload(context, taskId)
+                } catch (e: Throwable) {
+                    Log.e("OmniFetchEngine", "cancelDownload failed", e)
+                }
                 result.success(null)
             }
 
@@ -115,7 +128,8 @@ class EngineChannelHandler(
                         ensureInitialized()
                         val ver = YoutubeDL.getInstance().version(context) ?: "Unknown"
                         withContext(Dispatchers.Main) { result.success(ver) }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e("OmniFetchEngine", "getVersion failed", e)
                         withContext(Dispatchers.Main) { result.success("Unknown") }
                     }
                 }
@@ -140,9 +154,10 @@ class EngineChannelHandler(
                                 )
                             )
                         }
-                    } catch (e: Exception) {
+                    } catch (e: Throwable) {
+                        Log.e("OmniFetchEngine", "updateEngine failed", e)
                         withContext(Dispatchers.Main) {
-                            result.error("UPDATE_ERROR", e.message, null)
+                            result.error("UPDATE_ERROR", e.message ?: e.toString(), null)
                         }
                     }
                 }
@@ -157,11 +172,15 @@ class EngineChannelHandler(
         synchronized(this) {
             if (initialized) return
             YoutubeDL.getInstance().init(context.applicationContext)
-            FFmpeg.getInstance().init(context.applicationContext)
+            try {
+                FFmpeg.getInstance().init(context.applicationContext)
+            } catch (e: Throwable) {
+                Log.w("OmniFetchEngine", "FFmpeg init failed", e)
+            }
             try {
                 Aria2c.getInstance().init(context.applicationContext)
-            } catch (_: Exception) {
-                // Optional accelerator
+            } catch (e: Throwable) {
+                Log.w("OmniFetchEngine", "Aria2c init failed", e)
             }
             initialized = true
         }

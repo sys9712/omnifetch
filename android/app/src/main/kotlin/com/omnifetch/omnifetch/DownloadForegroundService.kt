@@ -69,7 +69,10 @@ class DownloadForegroundService : Service() {
         }
     }
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val exceptionHandler = kotlinx.coroutines.CoroutineExceptionHandler { _, throwable ->
+        android.util.Log.e("OmniFetchService", "Uncaught service coroutine error", throwable)
+    }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
 
     override fun onCreate() {
         super.onCreate()
@@ -189,7 +192,7 @@ class DownloadForegroundService : Service() {
                         )
                     )
                 }
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 if (canceledTaskIds.remove(taskId)) {
                     EngineEventBus.emit(mapOf("taskId" to taskId, "type" to "canceled"))
                 } else {
@@ -197,7 +200,7 @@ class DownloadForegroundService : Service() {
                         mapOf(
                             "taskId" to taskId,
                             "type" to "failed",
-                            "error" to (e.message ?: "Unknown Android download error")
+                            "error" to (e.message ?: e.toString())
                         )
                     )
                 }
