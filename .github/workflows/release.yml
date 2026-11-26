@@ -118,13 +118,21 @@ jobs:
       - run: flutter build macos --release
       - name: Bundle yt-dlp & FFmpeg binaries
         run: |
-          APP_BIN="build/macos/Build/Products/Release/omnifetch.app/Contents/Resources/bin"
+          APP_PATH="build/macos/Build/Products/Release/omnifetch.app"
+          APP_BIN="$APP_PATH/Contents/Resources/bin"
           mkdir -p "$APP_BIN"
           curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_macos -o "$APP_BIN/yt-dlp"
           chmod +x "$APP_BIN/yt-dlp"
-          brew install ffmpeg
-          cp "$(which ffmpeg)" "$APP_BIN/ffmpeg"
-          zip -r omnifetch-macos.zip build/macos/Build/Products/Release/omnifetch.app
+          if curl -fsSL "https://ffmpeg.martin-riedl.de/redirect/latest/macos/arm64/release/ffmpeg.zip" -o ffmpeg.zip; then
+            unzip -o ffmpeg.zip -d ffmpeg_tmp
+            cp ffmpeg_tmp/ffmpeg "$APP_BIN/ffmpeg"
+          else
+            brew install ffmpeg
+            cp "$(which ffmpeg)" "$APP_BIN/ffmpeg"
+          fi
+          chmod +x "$APP_BIN/ffmpeg"
+          codesign --force --deep --sign - "$APP_PATH"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" omnifetch-macos.zip
       - uses: actions/upload-artifact@v4
         with:
           name: macos-bundle

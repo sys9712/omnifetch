@@ -142,11 +142,12 @@ class _HomeShellState extends ConsumerState<HomeShell>
         body: Row(
           children: [
             NavigationRail(
+              minWidth: 88,
               selectedIndex: _selectedIndex,
               onDestinationSelected: (i) => setState(() => _selectedIndex = i),
               labelType: NavigationRailLabelType.all,
               leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 child: Column(
                   children: [
                     Icon(
@@ -155,11 +156,14 @@ class _HomeShellState extends ConsumerState<HomeShell>
                       color: Theme.of(context).colorScheme.primary,
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      l10n.appTitle,
-                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        l10n.appTitle,
+                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
                     ),
                   ],
                 ),
