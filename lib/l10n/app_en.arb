@@ -1,0 +1,107 @@
+{
+  "@@locale": "en",
+  "appTitle": "OmniFetch",
+  "navDiscover": "Download",
+  "navQueue": "Queue",
+  "navHistory": "History",
+  "navSettings": "Settings",
+  "urlHint": "Paste video, audio, or playlist URL...",
+  "paste": "Paste",
+  "analyze": "Analyze",
+  "analyzing": "Analyzing link...",
+  "clipboardDetected": "Media link detected in clipboard",
+  "clipboardUse": "Analyze Now",
+  "dismiss": "Dismiss",
+  "modeVideo": "Video",
+  "modeAudio": "Audio Only",
+  "bestQuality": "Best Available Quality",
+  "selectQuality": "Quality & Format",
+  "containerFormat": "Container",
+  "audioFormat": "Audio Format",
+  "embedThumbnail": "Embed cover art",
+  "embedMetadata": "Embed title & artist metadata",
+  "addToQueue": "Add to Queue",
+  "addSelectedToQueue": "Download Selected ({count})",
+  "@addSelectedToQueue": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "playlistDetected": "Playlist ({count} items)",
+  "@playlistDetected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "selectAll": "Select All",
+  "deselectAll": "Clear",
+  "queueEmpty": "No active downloads",
+  "queueEmptyHint": "Paste a link on the Download tab to get started.",
+  "historyEmpty": "No download history yet",
+  "searchHistory": "Search history...",
+  "statusQueued": "Queued",
+  "statusFetching": "Preparing",
+  "statusDownloading": "Downloading",
+  "statusPostProcessing": "Converting / Merging",
+  "statusPaused": "Paused",
+  "statusCompleted": "Completed",
+  "statusFailed": "Failed",
+  "statusCanceled": "Canceled",
+  "actionPause": "Pause",
+  "actionResume": "Resume",
+  "actionRetry": "Retry",
+  "actionCancel": "Cancel",
+  "actionOpenFile": "Open File",
+  "actionOpenFolder": "Show in Folder",
+  "actionDelete": "Delete",
+  "clearCompleted": "Clear Finished",
+  "settingsGeneral": "General",
+  "settingsDownloadDir": "Download Folder",
+  "settingsDefaultDir": "Default Downloads folder",
+  "settingsMaxConcurrent": "Max Concurrent Downloads",
+  "settingsDefaultVideoContainer": "Default Video Container",
+  "settingsDefaultAudioFormat": "Default Audio Format",
+  "settingsAppearance": "Appearance & Language",
+  "settingsTheme": "Theme",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark",
+  "settingsLanguage": "Language",
+  "langSystem": "System Default",
+  "settingsEngine": "Download Engine (yt-dlp)",
+  "engineVersion": "Current Version",
+  "engineUpdateNow": "Update Engine",
+  "engineUpdating": "Updating engine...",
+  "engineAutoUpdate": "Check for engine updates on startup",
+  "settingsAbout": "About & App Updates",
+  "appVersion": "App Version",
+  "checkAppUpdate": "Check for App Updates",
+  "upToDate": "Already up to date",
+  "updateAvailable": "New version available: {version}",
+  "@updateAvailable": {
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "taskAdded": "Added to download queue",
+  "tasksAdded": "Added {count} items to queue",
+  "@tasksAdded": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errorInvalidUrl": "Please enter a valid http/https URL.",
+  "errorLoginRequired": "This media requires sign-in or age verification (cookie support is planned for v2).",
+  "errorGeoBlocked": "This media is not available in your region.",
+  "errorUnavailable": "Video is private, deleted, or unavailable.",
+  "errorDrmProtected": "This content is DRM-protected and cannot be downloaded.",
+  "errorExtractorOutdated": "Platform extractor may be outdated. Try updating the engine in Settings.",
+  "errorNetwork": "Network error or timeout. Please check your connection and retry.",
+  "errorBinaryMissing": "Download engine binary (yt-dlp/FFmpeg) is missing. Try updating the engine in Settings.",
+  "errorUnknown": "Download failed: {detail}",
+  "@errorUnknown": {
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  }
+}

@@ -1,0 +1,177 @@
+package com.omnifetch.omnifetch
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import com.yausername.aria2c.Aria2c
+import com.yausername.ffmpeg.FFmpeg
+import com.yausername.youtubedl_android.YoutubeDL
+import com.yausername.youtubedl_android.YoutubeDLRequest
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+object EngineEventBus {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile
+    var eventSink: EventChannel.EventSink? = null
+
+    fun emit(payload: Map<String, Any?>) {
+        mainHandler.post {
+            eventSink?.success(payload)
+        }
+    }
+}
+
+class EngineChannelHandler(
+    private val context: Context,
+    messenger: BinaryMessenger
+) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+
+    private val methodChannel = MethodChannel(messenger, "com.omnifetch.app/engine")
+    private val eventChannel = EventChannel(messenger, "com.omnifetch.app/progress")
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    private var initialized = false
+
+    init {
+        methodChannel.setMethodCallHandler(this)
+        eventChannel.setStreamHandler(this)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "initialize" -> {
+                scope.launch {
+                    try {
+                        ensureInitialized()
+                        withContext(Dispatchers.Main) { result.success(null) }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            result.error("INIT_ERROR", e.message, null)
+                        }
+                    }
+                }
+            }
+
+            "fetchMetadata" -> {
+                val url = call.argument<String>("url")
+                if (url.isNullOrBlank()) {
+                    result.error("INVALID_URL", "URL is empty", null)
+                    return
+                }
+                scope.launch {
+                    try {
+                        ensureInitialized()
+                        val req = YoutubeDLRequest(url).apply {
+                            addOption("--dump-single-json")
+                            addOption("--flat-playlist")
+                            addOption("--no-warnings")
+                            addOption("--no-check-certificates")
+                        }
+                        val response = YoutubeDL.getInstance().execute(req)
+                        withContext(Dispatchers.Main) { result.success(response.out) }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            result.error("METADATA_ERROR", e.message, null)
+                        }
+                    }
+                }
+            }
+
+            "startDownload" -> {
+                val taskId = call.argument<String>("taskId") ?: ""
+                val title = call.argument<String>("title") ?: "OmniFetch"
+                val url = call.argument<String>("url") ?: ""
+                val args = ArrayList(call.argument<List<String>>("args") ?: emptyList())
+                scope.launch {
+                    try {
+                        ensureInitialized()
+                        DownloadForegroundService.startDownload(context, taskId, title, url, args)
+                        withContext(Dispatchers.Main) { result.success(null) }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            result.error("START_ERROR", e.message, null)
+                        }
+                    }
+                }
+            }
+
+            "cancelDownload" -> {
+                val taskId = call.argument<String>("taskId") ?: ""
+                DownloadForegroundService.cancelDownload(context, taskId)
+                result.success(null)
+            }
+
+            "getVersion" -> {
+                scope.launch {
+                    try {
+                        ensureInitialized()
+                        val ver = YoutubeDL.getInstance().version(context) ?: "Unknown"
+                        withContext(Dispatchers.Main) { result.success(ver) }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) { result.success("Unknown") }
+                    }
+                }
+            }
+
+            "updateEngine" -> {
+                scope.launch {
+                    try {
+                        ensureInitialized()
+                        val status = YoutubeDL.getInstance().updateYoutubeDL(
+                            context,
+                            YoutubeDL.UpdateChannel.STABLE
+                        )
+                        val ver = YoutubeDL.getInstance().version(context) ?: "Unknown"
+                        val updated = status == YoutubeDL.UpdateStatus.DONE
+                        withContext(Dispatchers.Main) {
+                            result.success(
+                                mapOf(
+                                    "updated" to updated,
+                                    "version" to ver,
+                                    "message" to (status?.name ?: "DONE")
+                                )
+                            )
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            result.error("UPDATE_ERROR", e.message, null)
+                        }
+                    }
+                }
+            }
+
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun ensureInitialized() {
+        if (initialized) return
+        synchronized(this) {
+            if (initialized) return
+            YoutubeDL.getInstance().init(context.applicationContext)
+            FFmpeg.getInstance().init(context.applicationContext)
+            try {
+                Aria2c.getInstance().init(context.applicationContext)
+            } catch (_: Exception) {
+                // Optional accelerator
+            }
+            initialized = true
+        }
+    }
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        EngineEventBus.eventSink = events
+    }
+
+    override fun onCancel(arguments: Any?) {
+        EngineEventBus.eventSink = null
+    }
+}

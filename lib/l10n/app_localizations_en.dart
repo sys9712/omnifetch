@@ -1,0 +1,264 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'OmniFetch';
+
+  @override
+  String get navDiscover => 'Download';
+
+  @override
+  String get navQueue => 'Queue';
+
+  @override
+  String get navHistory => 'History';
+
+  @override
+  String get navSettings => 'Settings';
+
+  @override
+  String get urlHint => 'Paste video, audio, or playlist URL...';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get analyze => 'Analyze';
+
+  @override
+  String get analyzing => 'Analyzing link...';
+
+  @override
+  String get clipboardDetected => 'Media link detected in clipboard';
+
+  @override
+  String get clipboardUse => 'Analyze Now';
+
+  @override
+  String get dismiss => 'Dismiss';
+
+  @override
+  String get modeVideo => 'Video';
+
+  @override
+  String get modeAudio => 'Audio Only';
+
+  @override
+  String get bestQuality => 'Best Available Quality';
+
+  @override
+  String get selectQuality => 'Quality & Format';
+
+  @override
+  String get containerFormat => 'Container';
+
+  @override
+  String get audioFormat => 'Audio Format';
+
+  @override
+  String get embedThumbnail => 'Embed cover art';
+
+  @override
+  String get embedMetadata => 'Embed title & artist metadata';
+
+  @override
+  String get addToQueue => 'Add to Queue';
+
+  @override
+  String addSelectedToQueue(int count) {
+    return 'Download Selected ($count)';
+  }
+
+  @override
+  String playlistDetected(int count) {
+    return 'Playlist ($count items)';
+  }
+
+  @override
+  String get selectAll => 'Select All';
+
+  @override
+  String get deselectAll => 'Clear';
+
+  @override
+  String get queueEmpty => 'No active downloads';
+
+  @override
+  String get queueEmptyHint =>
+      'Paste a link on the Download tab to get started.';
+
+  @override
+  String get historyEmpty => 'No download history yet';
+
+  @override
+  String get searchHistory => 'Search history...';
+
+  @override
+  String get statusQueued => 'Queued';
+
+  @override
+  String get statusFetching => 'Preparing';
+
+  @override
+  String get statusDownloading => 'Downloading';
+
+  @override
+  String get statusPostProcessing => 'Converting / Merging';
+
+  @override
+  String get statusPaused => 'Paused';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get statusFailed => 'Failed';
+
+  @override
+  String get statusCanceled => 'Canceled';
+
+  @override
+  String get actionPause => 'Pause';
+
+  @override
+  String get actionResume => 'Resume';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get actionCancel => 'Cancel';
+
+  @override
+  String get actionOpenFile => 'Open File';
+
+  @override
+  String get actionOpenFolder => 'Show in Folder';
+
+  @override
+  String get actionDelete => 'Delete';
+
+  @override
+  String get clearCompleted => 'Clear Finished';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsDownloadDir => 'Download Folder';
+
+  @override
+  String get settingsDefaultDir => 'Default Downloads folder';
+
+  @override
+  String get settingsMaxConcurrent => 'Max Concurrent Downloads';
+
+  @override
+  String get settingsDefaultVideoContainer => 'Default Video Container';
+
+  @override
+  String get settingsDefaultAudioFormat => 'Default Audio Format';
+
+  @override
+  String get settingsAppearance => 'Appearance & Language';
+
+  @override
+  String get settingsTheme => 'Theme';
+
+  @override
+  String get themeSystem => 'System';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get langSystem => 'System Default';
+
+  @override
+  String get settingsEngine => 'Download Engine (yt-dlp)';
+
+  @override
+  String get engineVersion => 'Current Version';
+
+  @override
+  String get engineUpdateNow => 'Update Engine';
+
+  @override
+  String get engineUpdating => 'Updating engine...';
+
+  @override
+  String get engineAutoUpdate => 'Check for engine updates on startup';
+
+  @override
+  String get settingsAbout => 'About & App Updates';
+
+  @override
+  String get appVersion => 'App Version';
+
+  @override
+  String get checkAppUpdate => 'Check for App Updates';
+
+  @override
+  String get upToDate => 'Already up to date';
+
+  @override
+  String updateAvailable(String version) {
+    return 'New version available: $version';
+  }
+
+  @override
+  String get taskAdded => 'Added to download queue';
+
+  @override
+  String tasksAdded(int count) {
+    return 'Added $count items to queue';
+  }
+
+  @override
+  String get errorInvalidUrl => 'Please enter a valid http/https URL.';
+
+  @override
+  String get errorLoginRequired =>
+      'This media requires sign-in or age verification (cookie support is planned for v2).';
+
+  @override
+  String get errorGeoBlocked => 'This media is not available in your region.';
+
+  @override
+  String get errorUnavailable => 'Video is private, deleted, or unavailable.';
+
+  @override
+  String get errorDrmProtected =>
+      'This content is DRM-protected and cannot be downloaded.';
+
+  @override
+  String get errorExtractorOutdated =>
+      'Platform extractor may be outdated. Try updating the engine in Settings.';
+
+  @override
+  String get errorNetwork =>
+      'Network error or timeout. Please check your connection and retry.';
+
+  @override
+  String get errorBinaryMissing =>
+      'Download engine binary (yt-dlp/FFmpeg) is missing. Try updating the engine in Settings.';
+
+  @override
+  String errorUnknown(String detail) {
+    return 'Download failed: $detail';
+  }
+}
