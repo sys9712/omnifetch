@@ -19,7 +19,7 @@ class AppUpdateInfo {
 class AppUpdateService {
   AppUpdateService({
     Dio? dio,
-    this.repoSlug = 'omnifetch/omnifetch',
+    this.repoSlug = 'sys9712/omnifetch',
   }) : _dio = dio ?? Dio();
 
   final Dio _dio;
