@@ -105,6 +105,9 @@ void main() {
 
     when(() => engine.initialize()).thenAnswer((_) async {});
     when(() => engine.getEngineVersion()).thenAnswer((_) async => '2026.11.01');
+    when(() => engine.updateEngine()).thenAnswer(
+      (_) async => const EngineUpdateResult(updated: true, version: '2026.11.27'),
+    );
 
     await tester.pumpWidget(
       ProviderScope(
@@ -116,6 +119,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+
+    // First launch should automatically trigger engine update once.
+    verify(() => engine.updateEngine()).called(1);
+    expect(await db.getSetting('lastEngineUpdateCheckAt'), isNotNull);
 
     // Tap Settings tab in bottom NavigationBar.
     await tester.tap(find.byIcon(Icons.settings_outlined));

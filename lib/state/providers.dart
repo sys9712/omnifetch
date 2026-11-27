@@ -50,3 +50,6 @@ final shareIntentServiceProvider = Provider<ShareIntentService>((ref) {
 /// Holds a URL incoming from Android Share Intent or Clipboard quick action
 /// so the Discover tab can immediately analyze it.
 final pendingAnalyzeUrlProvider = StateProvider<String?>((ref) => null);
+
+/// Cached engine version updated by startup auto-update or manual update in Settings.
+final engineVersionProvider = StateProvider<String?>((ref) => null);

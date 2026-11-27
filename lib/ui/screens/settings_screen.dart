@@ -67,6 +67,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     try {
       final result = await ref.read(downloaderEngineProvider).updateEngine();
       if (!mounted) return;
+      ref.read(engineVersionProvider.notifier).state = result.version;
       setState(() => _engineVersion = result.version);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -483,7 +484,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         isCompact: isCompact,
                         icon: Icons.terminal_outlined,
                         title: l10n.engineVersion,
-                        subtitle: _engineVersion,
+                        subtitle:
+                            ref.watch(engineVersionProvider) ?? _engineVersion,
                         action: FilledButton.tonalIcon(
                           onPressed: _updatingEngine ? null : _updateEngine,
                           icon: _updatingEngine

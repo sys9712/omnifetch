@@ -23,6 +23,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
   int _selectedIndex = 0;
   String? _clipboardUrl;
   String? _lastDismissedClipboardUrl;
+  bool _isAutoUpdatingEngine = false;
   StreamSubscription<String>? _shareSub;
 
   @override
@@ -40,6 +41,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
       // Non-fatal; user can update engine from Settings.
     }
 
+    unawaited(_autoUpdateEngineIfNeeded());
+
     final shareService = ref.read(shareIntentServiceProvider);
     _shareSub = shareService.sharedUrls.listen((url) {
       if (!mounted) return;
@@ -49,6 +52,55 @@ class _HomeShellState extends ConsumerState<HomeShell>
     await shareService.initialize();
 
     await _checkClipboard();
+  }
+
+  Future<void> _autoUpdateEngineIfNeeded() async {
+    final db = ref.read(appDatabaseProvider);
+    final engine = ref.read(downloaderEngineProvider);
+
+    try {
+      final lastCheckRaw = await db.getSetting('lastEngineUpdateCheckAt');
+      final autoCheckSetting = await db.getSetting('autoCheckEngineUpdate');
+      final autoCheckEnabled = autoCheckSetting != 'false';
+      final isFirstLaunch = lastCheckRaw == null || lastCheckRaw.isEmpty;
+
+      var shouldUpdate = isFirstLaunch;
+      if (!shouldUpdate && autoCheckEnabled) {
+        final lastCheck = DateTime.tryParse(lastCheckRaw);
+        if (lastCheck == null ||
+            DateTime.now().difference(lastCheck) >= const Duration(hours: 24)) {
+          shouldUpdate = true;
+        }
+      }
+
+      if (!shouldUpdate || !mounted) return;
+
+      setState(() => _isAutoUpdatingEngine = true);
+      final result = await engine.updateEngine();
+      await db.setSetting(
+        'lastEngineUpdateCheckAt',
+        DateTime.now().toIso8601String(),
+      );
+
+      if (!mounted) return;
+      ref.read(engineVersionProvider.notifier).state = result.version;
+      if (result.updated) {
+        final l10n = AppLocalizations.of(context);
+        if (l10n != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('${l10n.engineVersion}: ${result.version}'),
+            ),
+          );
+        }
+      }
+    } catch (_) {
+      // Non-fatal on offline first launch; user can still retry manually in Settings.
+    } finally {
+      if (mounted) {
+        setState(() => _isAutoUpdatingEngine = false);
+      }
+    }
   }
 
   @override
@@ -96,6 +148,30 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
     final body = Column(
       children: [
+        if (_isAutoUpdatingEngine)
+          Container(
+            width: double.infinity,
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Row(
+              children: [
+                const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l10n.engineUpdating,
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSecondaryContainer,
+                        ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         if (_clipboardUrl != null)
           MaterialBanner(
             leading: const Icon(Icons.content_paste_go),
