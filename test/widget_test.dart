@@ -93,4 +93,38 @@ void main() {
 
     await db.close();
   });
+
+  testWidgets('renders SettingsScreen cleanly on narrow 360px Android phone without overflow', (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final db = AppDatabase(NativeDatabase.memory());
+    final engine = FakeDownloaderEngine();
+
+    when(() => engine.initialize()).thenAnswer((_) async {});
+    when(() => engine.getEngineVersion()).thenAnswer((_) async => '2026.11.01');
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          downloaderEngineProvider.overrideWithValue(engine),
+        ],
+        child: const OmniFetchApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Tap Settings tab in bottom NavigationBar.
+    await tester.tap(find.byIcon(Icons.settings_outlined));
+    await tester.pumpAndSettle();
+
+    expect(find.text('General'), findsOneWidget);
+    expect(find.text('Network & Authentication'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+
+    await db.close();
+  });
 }

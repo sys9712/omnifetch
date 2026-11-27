@@ -386,24 +386,32 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
           children: [
             Row(
               children: [
-                SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(
-                      value: false,
-                      icon: const Icon(Icons.link, size: 16),
-                      label: Text(l10n.singleMode),
-                    ),
-                    ButtonSegment(
-                      value: true,
-                      icon: const Icon(Icons.playlist_add, size: 16),
-                      label: Text(l10n.batchMode),
-                    ),
-                  ],
-                  selected: {_isBatchMode},
-                  onSelectionChanged: (s) =>
-                      setState(() => _isBatchMode = s.first),
+                Expanded(
+                  child: SegmentedButton<bool>(
+                    segments: [
+                      ButtonSegment(
+                        value: false,
+                        icon: const Icon(Icons.link, size: 16),
+                        label: Text(
+                          l10n.singleMode,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: true,
+                        icon: const Icon(Icons.playlist_add, size: 16),
+                        label: Text(
+                          l10n.batchMode,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    selected: {_isBatchMode},
+                    onSelectionChanged: (s) =>
+                        setState(() => _isBatchMode = s.first),
+                  ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 4),
                 IconButton(
                   tooltip: l10n.paste,
                   icon: const Icon(Icons.content_paste),

@@ -123,218 +123,473 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = AppLocalizations.of(context)!;
     final settings = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
+    final theme = Theme.of(context);
 
     if (!_proxySynced && settings.proxyUrl.isNotEmpty) {
       _proxyController.text = settings.proxyUrl;
       _proxySynced = true;
     }
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _SectionHeader(title: l10n.settingsGeneral),
-        ListTile(
-          leading: const Icon(Icons.folder_outlined),
-          title: Text(l10n.settingsDownloadDir),
-          subtitle: Text(
-            settings.downloadDir.isEmpty
-                ? l10n.settingsDefaultDir
-                : settings.downloadDir,
-          ),
-          trailing: const Icon(Icons.edit_outlined),
-          onTap: _pickDownloadFolder,
-        ),
-        ListTile(
-          leading: const Icon(Icons.speed_outlined),
-          title: Text(l10n.settingsMaxConcurrent),
-          subtitle: Slider(
-            value: settings.maxConcurrentDownloads.toDouble(),
-            min: 1,
-            max: 5,
-            divisions: 4,
-            label: '${settings.maxConcurrentDownloads}',
-            onChanged: (v) => controller.setMaxConcurrent(v.round()),
-          ),
-          trailing: Text('${settings.maxConcurrentDownloads}'),
-        ),
-        ListTile(
-          leading: const Icon(Icons.videocam_outlined),
-          title: Text(l10n.settingsDefaultVideoContainer),
-          trailing: DropdownButton<VideoContainer>(
-            value: settings.defaultVideoContainer,
-            underline: const SizedBox.shrink(),
-            items: VideoContainer.values
-                .map(
-                  (c) => DropdownMenuItem(
-                    value: c,
-                    child: Text(c.name.toUpperCase()),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) controller.setDefaultVideoContainer(v);
-            },
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.audiotrack_outlined),
-          title: Text(l10n.settingsDefaultAudioFormat),
-          trailing: DropdownButton<AudioFormat>(
-            value: settings.defaultAudioFormat,
-            underline: const SizedBox.shrink(),
-            items: AudioFormat.values
-                .map(
-                  (a) => DropdownMenuItem(
-                    value: a,
-                    child: Text(a.name.toUpperCase()),
-                  ),
-                )
-                .toList(),
-            onChanged: (v) {
-              if (v != null) controller.setDefaultAudioFormat(v);
-            },
-          ),
-        ),
-        ListTile(
-          leading: const Icon(Icons.drive_file_rename_outline),
-          title: Text(l10n.filenameTemplate),
-          trailing: DropdownButton<FilenameTemplate>(
-            value: settings.filenameTemplate,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(value: FilenameTemplate.title, child: Text(l10n.tplTitle)),
-              DropdownMenuItem(
-                value: FilenameTemplate.uploaderTitle,
-                child: Text(l10n.tplUploaderTitle),
-              ),
-              DropdownMenuItem(
-                value: FilenameTemplate.titleResolution,
-                child: Text(l10n.tplTitleResolution),
-              ),
-              DropdownMenuItem(value: FilenameTemplate.titleId, child: Text(l10n.tplTitleId)),
-            ],
-            onChanged: (v) {
-              if (v != null) controller.setFilenameTemplate(v);
-            },
-          ),
-        ),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 560;
 
-        const Divider(height: 32),
-        _SectionHeader(title: l10n.settingsNetworkAuth),
-        ListTile(
-          leading: const Icon(Icons.cookie_outlined),
-          title: Text(l10n.settingsCookiesFile),
-          subtitle: Text(
-            settings.cookiesFilePath.isEmpty
-                ? l10n.settingsCookiesNotSet
-                : settings.cookiesFilePath,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (settings.cookiesFilePath.isNotEmpty)
-                TextButton(
-                  onPressed: () => controller.setCookiesFilePath(''),
-                  child: Text(l10n.settingsClear),
-                ),
-              IconButton(
-                icon: const Icon(Icons.upload_file_outlined),
-                onPressed: _pickCookiesFile,
+        return SingleChildScrollView(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 760),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. General Settings
+                  _SettingsSectionCard(
+                    title: l10n.settingsGeneral,
+                    icon: Icons.tune_outlined,
+                    children: [
+                      // Download Folder
+                      InkWell(
+                        onTap: _pickDownloadFolder,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.folder_outlined,
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      l10n.settingsDownloadDir,
+                                      style: theme.textTheme.bodyLarge,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      settings.downloadDir.isEmpty
+                                          ? l10n.settingsDefaultDir
+                                          : settings.downloadDir,
+                                      style: theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Icon(Icons.chevron_right),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+
+                      // Max Concurrent Downloads
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.speed_outlined,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    l10n.settingsMaxConcurrent,
+                                    style: theme.textTheme.bodyLarge,
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: theme.colorScheme.primaryContainer,
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    '${settings.maxConcurrentDownloads}',
+                                    style: theme.textTheme.labelMedium?.copyWith(
+                                      color: theme.colorScheme.onPrimaryContainer,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Slider(
+                              value: settings.maxConcurrentDownloads.toDouble(),
+                              min: 1,
+                              max: 5,
+                              divisions: 4,
+                              label: '${settings.maxConcurrentDownloads}',
+                              onChanged: (v) =>
+                                  controller.setMaxConcurrent(v.round()),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+
+                      // Default Video Container
+                      _ResponsiveDropdownTile<VideoContainer>(
+                        isCompact: isCompact,
+                        icon: Icons.videocam_outlined,
+                        title: l10n.settingsDefaultVideoContainer,
+                        value: settings.defaultVideoContainer,
+                        items: VideoContainer.values
+                            .map(
+                              (c) => DropdownMenuItem(
+                                value: c,
+                                child: Text(c.name.toUpperCase()),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) controller.setDefaultVideoContainer(v);
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+
+                      // Default Audio Format
+                      _ResponsiveDropdownTile<AudioFormat>(
+                        isCompact: isCompact,
+                        icon: Icons.audiotrack_outlined,
+                        title: l10n.settingsDefaultAudioFormat,
+                        value: settings.defaultAudioFormat,
+                        items: AudioFormat.values
+                            .map(
+                              (a) => DropdownMenuItem(
+                                value: a,
+                                child: Text(a.name.toUpperCase()),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) {
+                          if (v != null) controller.setDefaultAudioFormat(v);
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+
+                      // Filename Template
+                      _ResponsiveDropdownTile<FilenameTemplate>(
+                        isCompact: isCompact,
+                        icon: Icons.drive_file_rename_outline,
+                        title: l10n.filenameTemplate,
+                        value: settings.filenameTemplate,
+                        items: [
+                          DropdownMenuItem(
+                            value: FilenameTemplate.title,
+                            child: Text(l10n.tplTitle),
+                          ),
+                          DropdownMenuItem(
+                            value: FilenameTemplate.uploaderTitle,
+                            child: Text(l10n.tplUploaderTitle),
+                          ),
+                          DropdownMenuItem(
+                            value: FilenameTemplate.titleResolution,
+                            child: Text(l10n.tplTitleResolution),
+                          ),
+                          DropdownMenuItem(
+                            value: FilenameTemplate.titleId,
+                            child: Text(l10n.tplTitleId),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) controller.setFilenameTemplate(v);
+                        },
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // 2. Network & Authentication
+                  _SettingsSectionCard(
+                    title: l10n.settingsNetworkAuth,
+                    icon: Icons.shield_outlined,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.cookie_outlined,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.settingsCookiesFile,
+                                        style: theme.textTheme.bodyLarge,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        settings.cookiesFilePath.isEmpty
+                                            ? l10n.settingsCookiesNotSet
+                                            : settings.cookiesFilePath,
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color: theme.colorScheme.onSurfaceVariant,
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton.tonalIcon(
+                                  onPressed: _pickCookiesFile,
+                                  icon: const Icon(
+                                    Icons.upload_file_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('cookies.txt'),
+                                ),
+                                if (settings.cookiesFilePath.isNotEmpty)
+                                  OutlinedButton(
+                                    onPressed: () =>
+                                        controller.setCookiesFilePath(''),
+                                    child: Text(l10n.settingsClear),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: TextField(
+                          controller: _proxyController,
+                          decoration: InputDecoration(
+                            prefixIcon: const Icon(Icons.vpn_lock_outlined),
+                            labelText: l10n.settingsProxy,
+                            hintText: l10n.settingsProxyHint,
+                            border: const OutlineInputBorder(),
+                            isDense: true,
+                            suffixIcon: _proxyController.text.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.clear),
+                                    onPressed: () {
+                                      _proxyController.clear();
+                                      controller.setProxyUrl('');
+                                      setState(() {});
+                                    },
+                                  )
+                                : null,
+                          ),
+                          onChanged: (v) {
+                            controller.setProxyUrl(v.trim());
+                            setState(() {});
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // 3. Appearance & Language
+                  _SettingsSectionCard(
+                    title: l10n.settingsAppearance,
+                    icon: Icons.palette_outlined,
+                    children: [
+                      _ResponsiveDropdownTile<ThemeMode>(
+                        isCompact: isCompact,
+                        icon: Icons.dark_mode_outlined,
+                        title: l10n.settingsTheme,
+                        value: settings.themeMode,
+                        items: [
+                          DropdownMenuItem(
+                            value: ThemeMode.system,
+                            child: Text(l10n.themeSystem),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.light,
+                            child: Text(l10n.themeLight),
+                          ),
+                          DropdownMenuItem(
+                            value: ThemeMode.dark,
+                            child: Text(l10n.themeDark),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) controller.setThemeMode(v);
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      _ResponsiveDropdownTile<String?>(
+                        isCompact: isCompact,
+                        icon: Icons.language,
+                        title: l10n.settingsLanguage,
+                        value: settings.localeCode,
+                        items: [
+                          DropdownMenuItem(
+                            value: null,
+                            child: Text(l10n.langSystem),
+                          ),
+                          const DropdownMenuItem(
+                            value: 'zh_TW',
+                            child: Text('繁體中文'),
+                          ),
+                          const DropdownMenuItem(
+                            value: 'en',
+                            child: Text('English'),
+                          ),
+                        ],
+                        onChanged: (v) => controller.setLocaleCode(v),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // 4. Engine
+                  _SettingsSectionCard(
+                    title: l10n.settingsEngine,
+                    icon: Icons.memory_outlined,
+                    children: [
+                      _ResponsiveActionTile(
+                        isCompact: isCompact,
+                        icon: Icons.terminal_outlined,
+                        title: l10n.engineVersion,
+                        subtitle: _engineVersion,
+                        action: FilledButton.tonalIcon(
+                          onPressed: _updatingEngine ? null : _updateEngine,
+                          icon: _updatingEngine
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(strokeWidth: 2),
+                                )
+                              : const Icon(Icons.system_update_alt, size: 18),
+                          label: Text(
+                            _updatingEngine
+                                ? l10n.engineUpdating
+                                : l10n.engineUpdateNow,
+                          ),
+                        ),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.autorenew),
+                        title: Text(l10n.engineAutoUpdate),
+                        value: settings.autoCheckEngineUpdate,
+                        onChanged: controller.setAutoCheckEngineUpdate,
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // 5. About & App Updates
+                  _SettingsSectionCard(
+                    title: l10n.settingsAbout,
+                    icon: Icons.info_outline,
+                    children: [
+                      _ResponsiveActionTile(
+                        isCompact: isCompact,
+                        icon: Icons.verified_outlined,
+                        title: l10n.appVersion,
+                        subtitle: '$_appVersion · GNU GPLv3',
+                        action: OutlinedButton.icon(
+                          onPressed: _checkingAppUpdate ? null : _checkAppUpdate,
+                          icon: const Icon(Icons.update, size: 18),
+                          label: Text(l10n.checkAppUpdate),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                ],
               ),
-            ],
-          ),
-          onTap: _pickCookiesFile,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: TextField(
-            controller: _proxyController,
-            decoration: InputDecoration(
-              prefixIcon: const Icon(Icons.vpn_lock_outlined),
-              labelText: l10n.settingsProxy,
-              hintText: l10n.settingsProxyHint,
-              border: const OutlineInputBorder(),
-              isDense: true,
-              suffixIcon: _proxyController.text.isNotEmpty
-                  ? IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _proxyController.clear();
-                        controller.setProxyUrl('');
-                        setState(() {});
-                      },
-                    )
-                  : null,
             ),
-            onChanged: (v) {
-              controller.setProxyUrl(v.trim());
-              setState(() {});
-            },
           ),
-        ),
+        );
+      },
+    );
+  }
+}
 
-        const Divider(height: 32),
-        _SectionHeader(title: l10n.settingsAppearance),
-        ListTile(
-          leading: const Icon(Icons.palette_outlined),
-          title: Text(l10n.settingsTheme),
-          trailing: DropdownButton<ThemeMode>(
-            value: settings.themeMode,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(value: ThemeMode.system, child: Text(l10n.themeSystem)),
-              DropdownMenuItem(value: ThemeMode.light, child: Text(l10n.themeLight)),
-              DropdownMenuItem(value: ThemeMode.dark, child: Text(l10n.themeDark)),
+class _SettingsSectionCard extends StatelessWidget {
+  const _SettingsSectionCard({
+    required this.title,
+    required this.icon,
+    required this.children,
+  });
+
+  final String title;
+  final IconData icon;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 16, color: theme.colorScheme.primary),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
             ],
-            onChanged: (v) {
-              if (v != null) controller.setThemeMode(v);
-            },
           ),
         ),
-        ListTile(
-          leading: const Icon(Icons.language),
-          title: Text(l10n.settingsLanguage),
-          trailing: DropdownButton<String?>(
-            value: settings.localeCode,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(value: null, child: Text(l10n.langSystem)),
-              const DropdownMenuItem(value: 'zh_TW', child: Text('繁體中文')),
-              const DropdownMenuItem(value: 'en', child: Text('English')),
-            ],
-            onChanged: (v) => controller.setLocaleCode(v),
+        Card(
+          elevation: 0,
+          margin: EdgeInsets.zero,
+          color: theme.colorScheme.surfaceContainerLow,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: theme.colorScheme.outlineVariant),
           ),
-        ),
-
-        const Divider(height: 32),
-        _SectionHeader(title: l10n.settingsEngine),
-        ListTile(
-          leading: const Icon(Icons.memory_outlined),
-          title: Text(l10n.engineVersion),
-          subtitle: Text(_engineVersion),
-          trailing: FilledButton.tonal(
-            onPressed: _updatingEngine ? null : _updateEngine,
-            child: Text(_updatingEngine ? l10n.engineUpdating : l10n.engineUpdateNow),
-          ),
-        ),
-        SwitchListTile(
-          secondary: const Icon(Icons.autorenew),
-          title: Text(l10n.engineAutoUpdate),
-          value: settings.autoCheckEngineUpdate,
-          onChanged: controller.setAutoCheckEngineUpdate,
-        ),
-
-        const Divider(height: 32),
-        _SectionHeader(title: l10n.settingsAbout),
-        ListTile(
-          leading: const Icon(Icons.info_outline),
-          title: Text(l10n.appVersion),
-          subtitle: Text('$_appVersion · GNU GPLv3'),
-          trailing: OutlinedButton(
-            onPressed: _checkingAppUpdate ? null : _checkAppUpdate,
-            child: Text(l10n.checkAppUpdate),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children,
           ),
         ),
       ],
@@ -342,20 +597,154 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 }
 
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title});
+class _ResponsiveDropdownTile<T> extends StatelessWidget {
+  const _ResponsiveDropdownTile({
+    required this.isCompact,
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.items,
+    required this.onChanged,
+  });
 
+  final bool isCompact;
+  final IconData icon;
   final String title;
+  final T value;
+  final List<DropdownMenuItem<T>> items;
+  final ValueChanged<T?> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 16, bottom: 8),
-      child: Text(
-        title,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
+    final theme = Theme.of(context);
+
+    if (isCompact) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(title, style: theme.textTheme.bodyLarge),
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<T>(
+              initialValue: value,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+              items: items,
+              onChanged: onChanged,
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Text(title, style: theme.textTheme.bodyLarge),
+          ),
+          const SizedBox(width: 16),
+          SizedBox(
+            width: 220,
+            child: DropdownButtonFormField<T>(
+              initialValue: value,
+              isExpanded: true,
+              decoration: const InputDecoration(
+                border: OutlineInputBorder(),
+                isDense: true,
+                contentPadding:
+                    EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              items: items,
+              onChanged: onChanged,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ResponsiveActionTile extends StatelessWidget {
+  const _ResponsiveActionTile({
+    required this.isCompact,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.action,
+  });
+
+  final bool isCompact;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget action;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final info = Row(
+      children: [
+        Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.bodyLarge),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                  fontFamily: 'monospace',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+
+    if (isCompact) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            info,
+            const SizedBox(height: 10),
+            Align(alignment: Alignment.centerLeft, child: action),
+          ],
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        children: [
+          Expanded(child: info),
+          const SizedBox(width: 12),
+          action,
+        ],
       ),
     );
   }
