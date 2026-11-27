@@ -26,18 +26,31 @@ class DesktopBinaryManager {
 
   String get ytDlpFileName => Platform.isWindows ? 'yt-dlp.exe' : 'yt-dlp';
   String get ffmpegFileName => Platform.isWindows ? 'ffmpeg.exe' : 'ffmpeg';
+  String get ffprobeFileName => Platform.isWindows ? 'ffprobe.exe' : 'ffprobe';
 
   /// Copies bundled binaries next to the app executable into the writable
-  /// support directory if not yet present.
+  /// support directory if not yet present (and refreshes ffmpeg/ffprobe if updated).
   Future<void> ensureBinariesReady() async {
     final binDir = await getBinDirectory();
     final bundledBinDir = _locateBundledBinDir();
     if (bundledBinDir == null) return;
 
-    for (final name in [ytDlpFileName, ffmpegFileName]) {
+    // Copy yt-dlp only if not yet present so in-app yt-dlp updates are preserved.
+    final ytDlpTarget = File(p.join(binDir.path, ytDlpFileName));
+    final ytDlpBundled = File(p.join(bundledBinDir.path, ytDlpFileName));
+    if (!await ytDlpTarget.exists() && await ytDlpBundled.exists()) {
+      await ytDlpBundled.copy(ytDlpTarget.path);
+      await _makeExecutableIfUnix(ytDlpTarget.path);
+    }
+
+    // Sync both ffmpeg and ffprobe (refresh if missing or bundled size changed).
+    for (final name in [ffmpegFileName, ffprobeFileName]) {
       final target = File(p.join(binDir.path, name));
       final bundled = File(p.join(bundledBinDir.path, name));
-      if (!await target.exists() && await bundled.exists()) {
+      if (!await bundled.exists()) continue;
+      final needsCopy = !await target.exists() ||
+          await target.length() != await bundled.length();
+      if (needsCopy) {
         await bundled.copy(target.path);
         await _makeExecutableIfUnix(target.path);
       }
