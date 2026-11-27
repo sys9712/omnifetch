@@ -26,10 +26,20 @@ class DownloadTask {
     required this.createdAt,
     this.thumbnailUrl,
     this.formatId,
+    this.audioFormatId,
+    this.audioStrategy = AudioDownloadStrategy.transcode,
+    this.audioBitrateKbps = 192,
     this.videoContainer = VideoContainer.mp4,
     this.audioFormat = AudioFormat.mp3,
     this.embedThumbnail = true,
     this.embedMetadata = true,
+    this.subtitleLangs = const [],
+    this.embedSubtitles = false,
+    this.clipStart,
+    this.clipEnd,
+    this.filenameTemplate = FilenameTemplate.title,
+    this.cookiesFile,
+    this.proxyUrl,
     this.outputPath,
     this.progress = 0.0,
     this.speedText,
@@ -38,6 +48,8 @@ class DownloadTask {
     this.totalBytes,
     this.errorCode,
     this.errorDetail,
+    this.logs = const [],
+    this.createdAtOverride,
     this.completedAt,
   });
 
@@ -48,10 +60,20 @@ class DownloadTask {
   final DownloadMode mode;
   final String formatLabel;
   final String? formatId;
+  final String? audioFormatId;
+  final AudioDownloadStrategy audioStrategy;
+  final int audioBitrateKbps;
   final VideoContainer videoContainer;
   final AudioFormat audioFormat;
   final bool embedThumbnail;
   final bool embedMetadata;
+  final List<String> subtitleLangs;
+  final bool embedSubtitles;
+  final String? clipStart;
+  final String? clipEnd;
+  final FilenameTemplate filenameTemplate;
+  final String? cookiesFile;
+  final String? proxyUrl;
   final String outputDir;
   final String? outputPath;
   final DownloadTaskStatus status;
@@ -62,7 +84,9 @@ class DownloadTask {
   final int? totalBytes;
   final AppErrorCode? errorCode;
   final String? errorDetail;
+  final List<String> logs;
   final DateTime createdAt;
+  final DateTime? createdAtOverride;
   final DateTime? completedAt;
 
   bool get isActive =>
@@ -81,6 +105,13 @@ class DownloadTask {
       status == DownloadTaskStatus.failed ||
       status == DownloadTaskStatus.canceled;
 
+  String? get clipRangeLabel {
+    final hasStart = clipStart != null && clipStart!.trim().isNotEmpty;
+    final hasEnd = clipEnd != null && clipEnd!.trim().isNotEmpty;
+    if (!hasStart && !hasEnd) return null;
+    return '${hasStart ? clipStart!.trim() : '0:00'}–${hasEnd ? clipEnd!.trim() : 'end'}';
+  }
+
   DownloadRequest toRequest() => DownloadRequest(
         url: url,
         title: title,
@@ -88,10 +119,20 @@ class DownloadTask {
         mode: mode,
         outputDir: outputDir,
         formatId: formatId,
+        audioFormatId: audioFormatId,
+        audioStrategy: audioStrategy,
+        audioBitrateKbps: audioBitrateKbps,
         videoContainer: videoContainer,
         audioFormat: audioFormat,
         embedThumbnail: embedThumbnail,
         embedMetadata: embedMetadata,
+        subtitleLangs: subtitleLangs,
+        embedSubtitles: embedSubtitles,
+        clipStart: clipStart,
+        clipEnd: clipEnd,
+        filenameTemplate: filenameTemplate,
+        cookiesFile: cookiesFile,
+        proxyUrl: proxyUrl,
       );
 
   DownloadTask copyWith({
@@ -106,6 +147,7 @@ class DownloadTask {
     int? totalBytes,
     AppErrorCode? errorCode,
     String? errorDetail,
+    List<String>? logs,
     DateTime? completedAt,
     bool clearError = false,
   }) {
@@ -117,10 +159,20 @@ class DownloadTask {
       mode: mode,
       formatLabel: formatLabel,
       formatId: formatId,
+      audioFormatId: audioFormatId,
+      audioStrategy: audioStrategy,
+      audioBitrateKbps: audioBitrateKbps,
       videoContainer: videoContainer,
       audioFormat: audioFormat,
       embedThumbnail: embedThumbnail,
       embedMetadata: embedMetadata,
+      subtitleLangs: subtitleLangs,
+      embedSubtitles: embedSubtitles,
+      clipStart: clipStart,
+      clipEnd: clipEnd,
+      filenameTemplate: filenameTemplate,
+      cookiesFile: cookiesFile,
+      proxyUrl: proxyUrl,
       outputDir: outputDir,
       outputPath: outputPath ?? this.outputPath,
       status: status ?? this.status,
@@ -131,6 +183,7 @@ class DownloadTask {
       totalBytes: totalBytes ?? this.totalBytes,
       errorCode: clearError ? null : (errorCode ?? this.errorCode),
       errorDetail: clearError ? null : (errorDetail ?? this.errorDetail),
+      logs: logs ?? this.logs,
       createdAt: createdAt,
       completedAt: completedAt ?? this.completedAt,
     );

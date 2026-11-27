@@ -135,6 +135,30 @@ abstract class AppLocalizations {
   /// **'Paste video, audio, or playlist URL...'**
   String get urlHint;
 
+  /// No description provided for @batchUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste multiple URLs (one per line)...'**
+  String get batchUrlHint;
+
+  /// No description provided for @singleMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Single URL'**
+  String get singleMode;
+
+  /// No description provided for @batchMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch URLs'**
+  String get batchMode;
+
+  /// No description provided for @batchAddAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue {count} URLs'**
+  String batchAddAll(int count);
+
   /// No description provided for @paste.
   ///
   /// In en, this message translates to:
@@ -171,6 +195,18 @@ abstract class AppLocalizations {
   /// **'Dismiss'**
   String get dismiss;
 
+  /// No description provided for @quickBestMp4.
+  ///
+  /// In en, this message translates to:
+  /// **'1-Click Best MP4'**
+  String get quickBestMp4;
+
+  /// No description provided for @quickMp3320.
+  ///
+  /// In en, this message translates to:
+  /// **'1-Click 320k MP3'**
+  String get quickMp3320;
+
   /// No description provided for @modeVideo.
   ///
   /// In en, this message translates to:
@@ -195,6 +231,84 @@ abstract class AppLocalizations {
   /// **'Quality & Format'**
   String get selectQuality;
 
+  /// No description provided for @filterAllCodecs.
+  ///
+  /// In en, this message translates to:
+  /// **'All Codecs'**
+  String get filterAllCodecs;
+
+  /// No description provided for @filterH264Only.
+  ///
+  /// In en, this message translates to:
+  /// **'H.264 Compatible'**
+  String get filterH264Only;
+
+  /// No description provided for @pairedAudioTrack.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio Track'**
+  String get pairedAudioTrack;
+
+  /// No description provided for @autoBestAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto (Best Audio)'**
+  String get autoBestAudio;
+
+  /// No description provided for @audioStrategyOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Stream (Fast, Lossless)'**
+  String get audioStrategyOriginal;
+
+  /// No description provided for @audioStrategyTranscode.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcode (Format & Bitrate)'**
+  String get audioStrategyTranscode;
+
+  /// No description provided for @audioBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitrate & Est. Size'**
+  String get audioBitrate;
+
+  /// No description provided for @losslessEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'Lossless (~{size})'**
+  String losslessEstimate(String size);
+
+  /// No description provided for @colId.
+  ///
+  /// In en, this message translates to:
+  /// **'ID'**
+  String get colId;
+
+  /// No description provided for @colQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Quality'**
+  String get colQuality;
+
+  /// No description provided for @colCodec.
+  ///
+  /// In en, this message translates to:
+  /// **'Codec'**
+  String get colCodec;
+
+  /// No description provided for @colBitrate.
+  ///
+  /// In en, this message translates to:
+  /// **'Bitrate'**
+  String get colBitrate;
+
+  /// No description provided for @colSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. Size'**
+  String get colSize;
+
   /// No description provided for @containerFormat.
   ///
   /// In en, this message translates to:
@@ -218,6 +332,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Embed title & artist metadata'**
   String get embedMetadata;
+
+  /// No description provided for @subtitlesSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get subtitlesSection;
+
+  /// No description provided for @noSubtitlesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No subtitles detected'**
+  String get noSubtitlesAvailable;
+
+  /// No description provided for @embedSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Embed subtitles into video'**
+  String get embedSubtitles;
+
+  /// No description provided for @autoSubTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get autoSubTag;
+
+  /// No description provided for @clipSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip Trim (Optional)'**
+  String get clipSection;
+
+  /// No description provided for @clipStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Start (MM:SS)'**
+  String get clipStart;
+
+  /// No description provided for @clipEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End (MM:SS)'**
+  String get clipEnd;
+
+  /// No description provided for @filenameTemplate.
+  ///
+  /// In en, this message translates to:
+  /// **'Filename Template'**
+  String get filenameTemplate;
+
+  /// No description provided for @tplTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title only (Clean)'**
+  String get tplTitle;
+
+  /// No description provided for @tplUploaderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploader - Title'**
+  String get tplUploaderTitle;
+
+  /// No description provided for @tplTitleResolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Title [Resolution]'**
+  String get tplTitleResolution;
+
+  /// No description provided for @tplTitleId.
+  ///
+  /// In en, this message translates to:
+  /// **'Title [ID]'**
+  String get tplTitleId;
 
   /// No description provided for @addToQueue.
   ///
@@ -261,6 +447,24 @@ abstract class AppLocalizations {
   /// **'Paste a link on the Download tab to get started.'**
   String get queueEmptyHint;
 
+  /// No description provided for @showLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Live Log'**
+  String get showLogs;
+
+  /// No description provided for @hideLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide Log'**
+  String get hideLogs;
+
+  /// No description provided for @noLogsYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for engine output...'**
+  String get noLogsYet;
+
   /// No description provided for @historyEmpty.
   ///
   /// In en, this message translates to:
@@ -272,6 +476,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search history...'**
   String get searchHistory;
+
+  /// No description provided for @filterAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get filterAll;
+
+  /// No description provided for @filterVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get filterVideo;
+
+  /// No description provided for @filterAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get filterAudio;
 
   /// No description provided for @statusQueued.
   ///
@@ -405,6 +627,42 @@ abstract class AppLocalizations {
   /// **'Default Audio Format'**
   String get settingsDefaultAudioFormat;
 
+  /// No description provided for @settingsNetworkAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Network & Authentication'**
+  String get settingsNetworkAuth;
+
+  /// No description provided for @settingsCookiesFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Cookies File (cookies.txt)'**
+  String get settingsCookiesFile;
+
+  /// No description provided for @settingsCookiesNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured (public links only)'**
+  String get settingsCookiesNotSet;
+
+  /// No description provided for @settingsClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get settingsClear;
+
+  /// No description provided for @settingsProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Proxy URL'**
+  String get settingsProxy;
+
+  /// No description provided for @settingsProxyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. http://127.0.0.1:7890 or socks5://...'**
+  String get settingsProxyHint;
+
   /// No description provided for @settingsAppearance.
   ///
   /// In en, this message translates to:
@@ -528,7 +786,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorLoginRequired.
   ///
   /// In en, this message translates to:
-  /// **'This media requires sign-in or age verification (cookie support is planned for v2).'**
+  /// **'This media requires sign-in or age verification. Configure cookies.txt in Settings to unlock.'**
   String get errorLoginRequired;
 
   /// No description provided for @errorGeoBlocked.

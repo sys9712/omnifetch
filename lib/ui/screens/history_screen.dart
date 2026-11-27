@@ -18,6 +18,7 @@ class HistoryScreen extends ConsumerStatefulWidget {
 
 class _HistoryScreenState extends ConsumerState<HistoryScreen> {
   String _query = '';
+  DownloadMode? _modeFilter; // null == all
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +26,7 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
     final allTasks = ref.watch(downloadQueueProvider);
     final completed = allTasks.where((t) {
       if (t.status != DownloadTaskStatus.completed) return false;
+      if (_modeFilter != null && t.mode != _modeFilter) return false;
       if (_query.isEmpty) return true;
       return t.title.toLowerCase().contains(_query.toLowerCase()) ||
           t.formatLabel.toLowerCase().contains(_query.toLowerCase());
@@ -34,14 +36,42 @@ class _HistoryScreenState extends ConsumerState<HistoryScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: TextField(
-            decoration: InputDecoration(
-              hintText: l10n.searchHistory,
-              prefixIcon: const Icon(Icons.search),
-              border: const OutlineInputBorder(),
-              isDense: true,
-            ),
-            onChanged: (v) => setState(() => _query = v.trim()),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                decoration: InputDecoration(
+                  hintText: l10n.searchHistory,
+                  prefixIcon: const Icon(Icons.search),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _query = v.trim()),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text(l10n.filterAll),
+                    selected: _modeFilter == null,
+                    onSelected: (_) => setState(() => _modeFilter = null),
+                  ),
+                  ChoiceChip(
+                    label: Text(l10n.filterVideo),
+                    selected: _modeFilter == DownloadMode.video,
+                    onSelected: (_) =>
+                        setState(() => _modeFilter = DownloadMode.video),
+                  ),
+                  ChoiceChip(
+                    label: Text(l10n.filterAudio),
+                    selected: _modeFilter == DownloadMode.audio,
+                    onSelected: (_) =>
+                        setState(() => _modeFilter = DownloadMode.audio),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
         Expanded(

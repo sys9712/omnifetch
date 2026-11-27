@@ -52,10 +52,20 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
         mode: req.mode,
         formatLabel: req.formatLabel,
         formatId: req.formatId,
+        audioFormatId: req.audioFormatId,
+        audioStrategy: req.audioStrategy,
+        audioBitrateKbps: req.audioBitrateKbps,
         videoContainer: req.videoContainer,
         audioFormat: req.audioFormat,
         embedThumbnail: req.embedThumbnail,
         embedMetadata: req.embedMetadata,
+        subtitleLangs: req.subtitleLangs,
+        embedSubtitles: req.embedSubtitles,
+        clipStart: req.clipStart,
+        clipEnd: req.clipEnd,
+        filenameTemplate: req.filenameTemplate,
+        cookiesFile: req.cookiesFile,
+        proxyUrl: req.proxyUrl,
         outputDir: req.outputDir,
         status: DownloadTaskStatus.queued,
         createdAt: DateTime.now(),
@@ -263,8 +273,18 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
             progress: 0.99,
             speedText: '',
             etaText: '',
+            logs: event.rawLogLine != null
+                ? _appendLog(current.logs, event.rawLogLine!)
+                : current.logs,
           ),
         );
+        break;
+      case DownloadEventType.log:
+        if (event.rawLogLine != null && event.rawLogLine!.isNotEmpty) {
+          _updateTaskInMemory(
+            current.copyWith(logs: _appendLog(current.logs, event.rawLogLine!)),
+          );
+        }
         break;
       case DownloadEventType.completed:
         int? finalSize = current.totalBytes;
@@ -328,6 +348,15 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
       for (final t in state)
         if (t.id == updated.id) updated else t,
     ];
+  }
+
+  List<String> _appendLog(List<String> existing, String line) {
+    const maxLines = 120;
+    final next = [...existing, line];
+    if (next.length > maxLines) {
+      return next.sublist(next.length - maxLines);
+    }
+    return next;
   }
 
   Future<void> _updateTask(DownloadTask updated) async {

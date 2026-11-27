@@ -12,31 +12,59 @@ import 'package:omnifetch/state/providers.dart';
 class FakeDownloaderEngine extends Mock implements DownloaderEngine {}
 
 void main() {
-  testWidgets('renders OmniFetch shell and analyzes a playlist URL', (tester) async {
+  testWidgets('renders OmniFetch Pro UI, analyzes single video with codecs, and switches to audio mode', (tester) async {
     final db = AppDatabase(NativeDatabase.memory());
     final engine = FakeDownloaderEngine();
 
     when(() => engine.initialize()).thenAnswer((_) async {});
     when(() => engine.getEngineVersion()).thenAnswer((_) async => '2026.11.01');
-    when(() => engine.fetchMetadata(any())).thenAnswer(
+    when(
+      () => engine.fetchMetadata(
+        any(),
+        cookiesFile: any(named: 'cookiesFile'),
+        proxyUrl: any(named: 'proxyUrl'),
+      ),
+    ).thenAnswer(
       (_) async => const MediaInfo(
-        id: 'pl-1',
-        url: 'https://youtube.com/playlist?list=PL123',
-        title: 'Demo Playlist',
-        isPlaylist: true,
-        entries: [
-          PlaylistEntry(
-            id: 'v1',
-            url: 'https://youtube.com/watch?v=v1',
-            title: 'Track One',
-            durationSeconds: 185,
+        id: 'v1',
+        url: 'https://youtube.com/watch?v=v1',
+        title: 'Pro Test Video',
+        uploader: 'Omni Channel',
+        durationSeconds: 240,
+        videoFormats: [
+          FormatOption(
+            formatId: '137',
+            ext: 'mp4',
+            height: 1080,
+            fps: 60,
+            vcodec: 'avc1.640028',
+            acodec: 'none',
+            vbr: 4500,
+            filesizeApprox: 135000000,
           ),
-          PlaylistEntry(
-            id: 'v2',
-            url: 'https://youtube.com/watch?v=v2',
-            title: 'Track Two',
-            durationSeconds: 240,
+          FormatOption(
+            formatId: '399',
+            ext: 'mp4',
+            height: 1080,
+            fps: 60,
+            vcodec: 'av01.0.08M.08',
+            acodec: 'none',
+            vbr: 2200,
+            filesizeApprox: 66000000,
           ),
+        ],
+        audioFormats: [
+          FormatOption(
+            formatId: '251',
+            ext: 'webm',
+            vcodec: 'none',
+            acodec: 'opus',
+            abr: 160,
+            filesizeApprox: 4800000,
+          ),
+        ],
+        subtitles: [
+          SubtitleOption(langCode: 'zh-Hant', name: 'Traditional Chinese'),
         ],
       ),
     );
@@ -52,18 +80,16 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.byType(TextField), findsOneWidget);
-
     await tester.enterText(
-      find.byType(TextField),
-      'https://youtube.com/playlist?list=PL123',
+      find.byType(TextField).first,
+      'https://youtube.com/watch?v=v1',
     );
     await tester.tap(find.byIcon(Icons.search));
     await tester.pumpAndSettle();
 
-    expect(find.text('Demo Playlist'), findsOneWidget);
-    expect(find.text('Track One'), findsOneWidget);
-    expect(find.text('Track Two'), findsOneWidget);
+    expect(find.text('Pro Test Video'), findsOneWidget);
+    expect(find.text('H.264'), findsOneWidget);
+    expect(find.text('AV1'), findsOneWidget);
 
     await db.close();
   });

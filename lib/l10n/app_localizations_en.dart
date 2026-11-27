@@ -28,6 +28,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get urlHint => 'Paste video, audio, or playlist URL...';
 
   @override
+  String get batchUrlHint => 'Paste multiple URLs (one per line)...';
+
+  @override
+  String get singleMode => 'Single URL';
+
+  @override
+  String get batchMode => 'Batch URLs';
+
+  @override
+  String batchAddAll(int count) {
+    return 'Queue $count URLs';
+  }
+
+  @override
   String get paste => 'Paste';
 
   @override
@@ -46,6 +60,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dismiss => 'Dismiss';
 
   @override
+  String get quickBestMp4 => '1-Click Best MP4';
+
+  @override
+  String get quickMp3320 => '1-Click 320k MP3';
+
+  @override
   String get modeVideo => 'Video';
 
   @override
@@ -58,6 +78,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get selectQuality => 'Quality & Format';
 
   @override
+  String get filterAllCodecs => 'All Codecs';
+
+  @override
+  String get filterH264Only => 'H.264 Compatible';
+
+  @override
+  String get pairedAudioTrack => 'Audio Track';
+
+  @override
+  String get autoBestAudio => 'Auto (Best Audio)';
+
+  @override
+  String get audioStrategyOriginal => 'Original Stream (Fast, Lossless)';
+
+  @override
+  String get audioStrategyTranscode => 'Transcode (Format & Bitrate)';
+
+  @override
+  String get audioBitrate => 'Bitrate & Est. Size';
+
+  @override
+  String losslessEstimate(String size) {
+    return 'Lossless (~$size)';
+  }
+
+  @override
+  String get colId => 'ID';
+
+  @override
+  String get colQuality => 'Quality';
+
+  @override
+  String get colCodec => 'Codec';
+
+  @override
+  String get colBitrate => 'Bitrate';
+
+  @override
+  String get colSize => 'Est. Size';
+
+  @override
   String get containerFormat => 'Container';
 
   @override
@@ -68,6 +129,42 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get embedMetadata => 'Embed title & artist metadata';
+
+  @override
+  String get subtitlesSection => 'Subtitles';
+
+  @override
+  String get noSubtitlesAvailable => 'No subtitles detected';
+
+  @override
+  String get embedSubtitles => 'Embed subtitles into video';
+
+  @override
+  String get autoSubTag => 'Auto';
+
+  @override
+  String get clipSection => 'Clip Trim (Optional)';
+
+  @override
+  String get clipStart => 'Start (MM:SS)';
+
+  @override
+  String get clipEnd => 'End (MM:SS)';
+
+  @override
+  String get filenameTemplate => 'Filename Template';
+
+  @override
+  String get tplTitle => 'Title only (Clean)';
+
+  @override
+  String get tplUploaderTitle => 'Uploader - Title';
+
+  @override
+  String get tplTitleResolution => 'Title [Resolution]';
+
+  @override
+  String get tplTitleId => 'Title [ID]';
 
   @override
   String get addToQueue => 'Add to Queue';
@@ -96,10 +193,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paste a link on the Download tab to get started.';
 
   @override
+  String get showLogs => 'Live Log';
+
+  @override
+  String get hideLogs => 'Hide Log';
+
+  @override
+  String get noLogsYet => 'Waiting for engine output...';
+
+  @override
   String get historyEmpty => 'No download history yet';
 
   @override
   String get searchHistory => 'Search history...';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get filterVideo => 'Video';
+
+  @override
+  String get filterAudio => 'Audio';
 
   @override
   String get statusQueued => 'Queued';
@@ -168,6 +283,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDefaultAudioFormat => 'Default Audio Format';
 
   @override
+  String get settingsNetworkAuth => 'Network & Authentication';
+
+  @override
+  String get settingsCookiesFile => 'Cookies File (cookies.txt)';
+
+  @override
+  String get settingsCookiesNotSet => 'Not configured (public links only)';
+
+  @override
+  String get settingsClear => 'Clear';
+
+  @override
+  String get settingsProxy => 'Proxy URL';
+
+  @override
+  String get settingsProxyHint => 'e.g. http://127.0.0.1:7890 or socks5://...';
+
+  @override
   String get settingsAppearance => 'Appearance & Language';
 
   @override
@@ -233,7 +366,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorLoginRequired =>
-      'This media requires sign-in or age verification (cookie support is planned for v2).';
+      'This media requires sign-in or age verification. Configure cookies.txt in Settings to unlock.';
 
   @override
   String get errorGeoBlocked => 'This media is not available in your region.';

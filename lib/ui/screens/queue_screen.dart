@@ -82,28 +82,45 @@ class QueueScreen extends ConsumerWidget {
   }
 }
 
-class _QueueTaskCard extends ConsumerWidget {
+class _QueueTaskCard extends ConsumerStatefulWidget {
   const _QueueTaskCard({required this.task});
 
   final DownloadTask task;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_QueueTaskCard> createState() => _QueueTaskCardState();
+}
+
+class _QueueTaskCardState extends ConsumerState<_QueueTaskCard> {
+  bool _showLogs = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final task = widget.task;
     final l10n = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final controller = ref.read(downloadQueueProvider.notifier);
 
     final statusLabel = _statusLabel(l10n, task.status);
     final pct = (task.progress * 100).round().clamp(0, 100);
+    final sizeTransfer = (task.downloadedBytes != null && task.totalBytes != null)
+        ? '${formatFileSize(task.downloadedBytes)} / ${formatFileSize(task.totalBytes)}'
+        : (task.totalBytes != null ? formatFileSize(task.totalBytes) : '');
+
     final metrics = [
       statusLabel,
       if (task.status == DownloadTaskStatus.downloading) '$pct%',
+      if (sizeTransfer.isNotEmpty) sizeTransfer,
       if (task.speedText != null && task.speedText!.isNotEmpty) task.speedText!,
       if (task.etaText != null && task.etaText!.isNotEmpty) 'ETA ${task.etaText!}',
-      if (task.totalBytes != null) formatFileSize(task.totalBytes),
     ].where((s) => s.isNotEmpty).join(' · ');
 
     return Card(
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: theme.colorScheme.outlineVariant),
+      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -111,21 +128,54 @@ class _QueueTaskCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  task.mode == DownloadMode.audio
-                      ? Icons.music_note
-                      : Icons.movie_outlined,
-                  color: theme.colorScheme.primary,
-                ),
+                if (task.thumbnailUrl != null && task.thumbnailUrl!.isNotEmpty)
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Image.network(
+                      task.thumbnailUrl!,
+                      width: 64,
+                      height: 36,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => Icon(
+                        task.mode == DownloadMode.audio
+                            ? Icons.music_note
+                            : Icons.movie_outlined,
+                        color: theme.colorScheme.primary,
+                      ),
+                    ),
+                  )
+                else
+                  Icon(
+                    task.mode == DownloadMode.audio
+                        ? Icons.music_note
+                        : Icons.movie_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    task.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        task.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (task.clipRangeLabel != null || task.subtitleLangs.isNotEmpty)
+                        Text(
+                          [
+                            if (task.clipRangeLabel != null) '✂ ${task.clipRangeLabel}',
+                            if (task.subtitleLangs.isNotEmpty)
+                              'CC: ${task.subtitleLangs.join(", ")}',
+                          ].join(' · '),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -136,11 +186,15 @@ class _QueueTaskCard extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 10),
-            LinearProgressIndicator(
-              value: (task.status == DownloadTaskStatus.fetching ||
-                      task.status == DownloadTaskStatus.postProcessing)
-                  ? null
-                  : task.progress,
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                minHeight: 6,
+                value: (task.status == DownloadTaskStatus.fetching ||
+                        task.status == DownloadTaskStatus.postProcessing)
+                    ? null
+                    : task.progress,
+              ),
             ),
             const SizedBox(height: 8),
             Row(
@@ -148,8 +202,18 @@ class _QueueTaskCard extends ConsumerWidget {
                 Expanded(
                   child: Text(
                     metrics,
-                    style: theme.textTheme.bodySmall,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                    ),
                   ),
+                ),
+                TextButton.icon(
+                  onPressed: () => setState(() => _showLogs = !_showLogs),
+                  icon: Icon(
+                    _showLogs ? Icons.terminal : Icons.terminal_outlined,
+                    size: 16,
+                  ),
+                  label: Text(_showLogs ? l10n.hideLogs : l10n.showLogs),
                 ),
                 if (task.isActive)
                   IconButton(
@@ -184,6 +248,30 @@ class _QueueTaskCard extends ConsumerWidget {
                   ),
               ],
             ),
+            if (_showLogs) ...[
+              const SizedBox(height: 6),
+              Container(
+                width: double.infinity,
+                constraints: const BoxConstraints(maxHeight: 160),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0F172A),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: SingleChildScrollView(
+                  reverse: true,
+                  child: SelectableText(
+                    task.logs.isEmpty ? l10n.noLogsYet : task.logs.join('\n'),
+                    style: const TextStyle(
+                      color: Color(0xFF94A3B8),
+                      fontFamily: 'monospace',
+                      fontSize: 11,
+                      height: 1.35,
+                    ),
+                  ),
+                ),
+              ),
+            ],
             if (task.status == DownloadTaskStatus.failed && task.errorCode != null) ...[
               const SizedBox(height: 6),
               Container(

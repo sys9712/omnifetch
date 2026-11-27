@@ -27,11 +27,19 @@ class AndroidYtDlpEngine implements DownloaderEngine {
   }
 
   @override
-  Future<MediaInfo> fetchMetadata(String url) async {
+  Future<MediaInfo> fetchMetadata(
+    String url, {
+    String? cookiesFile,
+    String? proxyUrl,
+  }) async {
     try {
       final rawJson = await _methodChannel.invokeMethod<String>(
         'fetchMetadata',
-        {'url': url},
+        {
+          'url': url,
+          'cookiesFile': cookiesFile,
+          'proxyUrl': proxyUrl,
+        },
       );
       if (rawJson == null || rawJson.trim().isEmpty) {
         throw const EngineException(

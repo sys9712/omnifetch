@@ -13,6 +13,9 @@ class AppSettings {
     this.maxConcurrentDownloads = 2,
     this.defaultVideoContainer = VideoContainer.mp4,
     this.defaultAudioFormat = AudioFormat.mp3,
+    this.filenameTemplate = FilenameTemplate.title,
+    this.cookiesFilePath = '',
+    this.proxyUrl = '',
     this.themeMode = ThemeMode.system,
     this.localeCode,
     this.autoCheckEngineUpdate = true,
@@ -22,9 +25,18 @@ class AppSettings {
   final int maxConcurrentDownloads;
   final VideoContainer defaultVideoContainer;
   final AudioFormat defaultAudioFormat;
+  final FilenameTemplate filenameTemplate;
+  final String cookiesFilePath;
+  final String proxyUrl;
   final ThemeMode themeMode;
   final String? localeCode;
   final bool autoCheckEngineUpdate;
+
+  String? get effectiveCookiesFile =>
+      cookiesFilePath.trim().isEmpty ? null : cookiesFilePath.trim();
+
+  String? get effectiveProxyUrl =>
+      proxyUrl.trim().isEmpty ? null : proxyUrl.trim();
 
   Locale? get locale {
     if (localeCode == null || localeCode!.isEmpty) return null;
@@ -37,6 +49,9 @@ class AppSettings {
     int? maxConcurrentDownloads,
     VideoContainer? defaultVideoContainer,
     AudioFormat? defaultAudioFormat,
+    FilenameTemplate? filenameTemplate,
+    String? cookiesFilePath,
+    String? proxyUrl,
     ThemeMode? themeMode,
     String? localeCode,
     bool clearLocale = false,
@@ -47,6 +62,9 @@ class AppSettings {
       maxConcurrentDownloads: maxConcurrentDownloads ?? this.maxConcurrentDownloads,
       defaultVideoContainer: defaultVideoContainer ?? this.defaultVideoContainer,
       defaultAudioFormat: defaultAudioFormat ?? this.defaultAudioFormat,
+      filenameTemplate: filenameTemplate ?? this.filenameTemplate,
+      cookiesFilePath: cookiesFilePath ?? this.cookiesFilePath,
+      proxyUrl: proxyUrl ?? this.proxyUrl,
       themeMode: themeMode ?? this.themeMode,
       localeCode: clearLocale ? null : (localeCode ?? this.localeCode),
       autoCheckEngineUpdate: autoCheckEngineUpdate ?? this.autoCheckEngineUpdate,
@@ -67,6 +85,9 @@ class SettingsController extends StateNotifier<AppSettings> {
         int.tryParse(await _db.getSetting('maxConcurrentDownloads') ?? '') ?? 2;
     final videoContainerStr = await _db.getSetting('defaultVideoContainer');
     final audioFormatStr = await _db.getSetting('defaultAudioFormat');
+    final filenameTemplateStr = await _db.getSetting('filenameTemplate');
+    final cookiesFilePath = await _db.getSetting('cookiesFilePath') ?? '';
+    final proxyUrl = await _db.getSetting('proxyUrl') ?? '';
     final themeStr = await _db.getSetting('themeMode');
     final localeCode = await _db.getSetting('localeCode');
     final autoUpdateStr = await _db.getSetting('autoCheckEngineUpdate');
@@ -86,6 +107,12 @@ class SettingsController extends StateNotifier<AppSettings> {
         (e) => e.name == audioFormatStr,
         orElse: () => AudioFormat.mp3,
       ),
+      filenameTemplate: FilenameTemplate.values.firstWhere(
+        (e) => e.name == filenameTemplateStr,
+        orElse: () => FilenameTemplate.title,
+      ),
+      cookiesFilePath: cookiesFilePath,
+      proxyUrl: proxyUrl,
       themeMode: ThemeMode.values.firstWhere(
         (e) => e.name == themeStr,
         orElse: () => ThemeMode.system,
@@ -114,6 +141,21 @@ class SettingsController extends StateNotifier<AppSettings> {
   Future<void> setDefaultAudioFormat(AudioFormat format) async {
     state = state.copyWith(defaultAudioFormat: format);
     await _db.setSetting('defaultAudioFormat', format.name);
+  }
+
+  Future<void> setFilenameTemplate(FilenameTemplate template) async {
+    state = state.copyWith(filenameTemplate: template);
+    await _db.setSetting('filenameTemplate', template.name);
+  }
+
+  Future<void> setCookiesFilePath(String path) async {
+    state = state.copyWith(cookiesFilePath: path);
+    await _db.setSetting('cookiesFilePath', path);
+  }
+
+  Future<void> setProxyUrl(String url) async {
+    state = state.copyWith(proxyUrl: url);
+    await _db.setSetting('proxyUrl', url);
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

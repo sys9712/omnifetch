@@ -13,6 +13,20 @@ class YtDlpArgsBuilder {
   static const String progressTemplate =
       'download:$progressPrefix%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress._speed_str)s|%(progress._eta_str)s';
 
+  /// Maps [FilenameTemplate] to yt-dlp output pattern.
+  static String outputPatternFor(FilenameTemplate template) {
+    switch (template) {
+      case FilenameTemplate.title:
+        return '%(title).120B.%(ext)s';
+      case FilenameTemplate.uploaderTitle:
+        return '%(uploader,channel|Unknown)s - %(title).100B.%(ext)s';
+      case FilenameTemplate.titleResolution:
+        return '%(title).100B [%(height|audio)s].%(ext)s';
+      case FilenameTemplate.titleId:
+        return '%(title).120B [%(id)s].%(ext)s';
+    }
+  }
+
   /// Arguments for inspecting single videos or playlists without downloading.
   static List<String> buildMetadataArgs(
     String url, {
@@ -40,7 +54,10 @@ class YtDlpArgsBuilder {
     DownloadRequest request, {
     String? ffmpegLocation,
   }) {
-    final outputTemplate = p.join(request.outputDir, '%(title).120B [%(id)s].%(ext)s');
+    final outputTemplate = p.join(
+      request.outputDir,
+      outputPatternFor(request.filenameTemplate),
+    );
     final args = <String>[
       '--newline',
       '--no-playlist',
@@ -60,13 +77,23 @@ class YtDlpArgsBuilder {
     }
 
     if (request.mode == DownloadMode.audio) {
-      args.addAll([
-        '-x',
-        '--audio-format',
-        request.audioFormat.name,
-        '--audio-quality',
-        '0',
-      ]);
+      if (request.audioStrategy == AudioDownloadStrategy.originalStream) {
+        final audioSelector =
+            (request.audioFormatId != null && request.audioFormatId!.isNotEmpty)
+                ? request.audioFormatId!
+                : 'bestaudio/best';
+        args.addAll(['-f', audioSelector]);
+      } else {
+        args.addAll([
+          '-x',
+          '--audio-format',
+          request.audioFormat.name,
+          '--audio-quality',
+          request.audioFormat == AudioFormat.flac
+              ? '0'
+              : '${request.audioBitrateKbps}K',
+        ]);
+      }
       if (request.embedThumbnail) {
         args.add('--embed-thumbnail');
       }
@@ -74,9 +101,20 @@ class YtDlpArgsBuilder {
         args.add('--add-metadata');
       }
     } else {
-      final formatSelector = (request.formatId != null && request.formatId!.isNotEmpty)
-          ? '${request.formatId}+bestaudio/best'
-          : 'bestvideo+bestaudio/best';
+      final hasVideoId = request.formatId != null && request.formatId!.isNotEmpty;
+      final hasAudioId =
+          request.audioFormatId != null && request.audioFormatId!.isNotEmpty;
+      final String formatSelector;
+      if (hasVideoId && hasAudioId) {
+        formatSelector = '${request.formatId}+${request.audioFormatId}/best';
+      } else if (hasVideoId) {
+        formatSelector = '${request.formatId}+bestaudio/best';
+      } else if (hasAudioId) {
+        formatSelector = 'bestvideo+${request.audioFormatId}/best';
+      } else {
+        formatSelector = 'bestvideo+bestaudio/best';
+      }
+
       args.addAll([
         '-f',
         formatSelector,
@@ -86,6 +124,36 @@ class YtDlpArgsBuilder {
       if (request.embedMetadata) {
         args.add('--add-metadata');
       }
+
+      // Subtitles (video mode)
+      if (request.subtitleLangs.isNotEmpty) {
+        args.addAll([
+          '--write-subs',
+          '--write-auto-subs',
+          '--sub-langs',
+          request.subtitleLangs.join(','),
+          '--convert-subs',
+          'srt',
+        ]);
+        if (request.embedSubtitles) {
+          args.add('--embed-subs');
+        }
+      }
+    }
+
+    // Clip time range trimming
+    if (request.hasClipRange) {
+      final start = (request.clipStart?.trim().isNotEmpty ?? false)
+          ? request.clipStart!.trim()
+          : '0:00';
+      final end = (request.clipEnd?.trim().isNotEmpty ?? false)
+          ? request.clipEnd!.trim()
+          : 'inf';
+      args.addAll([
+        '--download-sections',
+        '*$start-$end',
+        '--force-keyframes-at-cuts',
+      ]);
     }
 
     if (request.cookiesFile != null && request.cookiesFile!.isNotEmpty) {
@@ -156,15 +224,22 @@ class YtDlpArgsBuilder {
     if (trimmed.startsWith('[Merger]') ||
         trimmed.startsWith('[ExtractAudio]') ||
         trimmed.startsWith('[EmbedThumbnail]') ||
+        trimmed.startsWith('[EmbedSubtitle]') ||
+        trimmed.startsWith('[SubtitlesConvertor]') ||
         trimmed.startsWith('[Metadata]')) {
       return DownloadProgressEvent(
         taskId: taskId,
         type: DownloadEventType.postProcessing,
         progress: 0.99,
+        rawLogLine: trimmed,
       );
     }
 
-    return null;
+    return DownloadProgressEvent(
+      taskId: taskId,
+      type: DownloadEventType.log,
+      rawLogLine: trimmed,
+    );
   }
 
   static String? _cleanMetric(String raw) {

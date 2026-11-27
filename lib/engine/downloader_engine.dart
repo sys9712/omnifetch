@@ -6,12 +6,13 @@ enum DownloadEventType {
   fetching,
   progress,
   postProcessing,
+  log,
   completed,
   failed,
   canceled,
 }
 
-/// Real-time progress or lifecycle update from the underlying engine.
+/// Real-time progress, log, or lifecycle update from the underlying engine.
 class DownloadProgressEvent {
   const DownloadProgressEvent({
     required this.taskId,
@@ -22,6 +23,7 @@ class DownloadProgressEvent {
     this.speedText,
     this.etaText,
     this.outputPath,
+    this.rawLogLine,
     this.errorCode,
     this.errorDetail,
   });
@@ -34,6 +36,7 @@ class DownloadProgressEvent {
   final String? speedText;
   final String? etaText;
   final String? outputPath;
+  final String? rawLogLine;
   final AppErrorCode? errorCode;
   final String? errorDetail;
 }
@@ -66,7 +69,11 @@ class EngineException implements Exception {
 abstract class DownloaderEngine {
   Future<void> initialize();
 
-  Future<MediaInfo> fetchMetadata(String url);
+  Future<MediaInfo> fetchMetadata(
+    String url, {
+    String? cookiesFile,
+    String? proxyUrl,
+  });
 
   Stream<DownloadProgressEvent> startDownload(
     String taskId,

@@ -24,9 +24,17 @@ class DesktopYtDlpEngine implements DownloaderEngine {
   }
 
   @override
-  Future<MediaInfo> fetchMetadata(String url) async {
+  Future<MediaInfo> fetchMetadata(
+    String url, {
+    String? cookiesFile,
+    String? proxyUrl,
+  }) async {
     final ytDlpPath = await _binaryManager.resolveYtDlpPath();
-    final args = YtDlpArgsBuilder.buildMetadataArgs(url);
+    final args = YtDlpArgsBuilder.buildMetadataArgs(
+      url,
+      cookiesFile: cookiesFile,
+      proxyUrl: proxyUrl,
+    );
 
     final result = await Process.run(
       ytDlpPath,
@@ -110,6 +118,15 @@ class DesktopYtDlpEngine implements DownloaderEngine {
             .transform(const LineSplitter())
             .listen((line) {
           stderrBuffer.writeln(line);
+          if (line.trim().isNotEmpty && !controller.isClosed) {
+            controller.add(
+              DownloadProgressEvent(
+                taskId: taskId,
+                type: DownloadEventType.log,
+                rawLogLine: line.trim(),
+              ),
+            );
+          }
         }).asFuture<void>();
 
         final exitCode = await process.exitCode;

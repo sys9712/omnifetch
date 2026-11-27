@@ -14,15 +14,23 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  final _proxyController = TextEditingController();
   String _engineVersion = '...';
   String _appVersion = '...';
   bool _updatingEngine = false;
   bool _checkingAppUpdate = false;
+  bool _proxySynced = false;
 
   @override
   void initState() {
     super.initState();
     _loadVersions();
+  }
+
+  @override
+  void dispose() {
+    _proxyController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadVersions() async {
@@ -39,6 +47,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final selected = await FilePicker.platform.getDirectoryPath();
     if (selected != null && selected.isNotEmpty) {
       await ref.read(settingsProvider.notifier).setDownloadDir(selected);
+    }
+  }
+
+  Future<void> _pickCookiesFile() async {
+    final result = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['txt'],
+    );
+    final path = result?.files.single.path;
+    if (path != null && path.isNotEmpty) {
+      await ref.read(settingsProvider.notifier).setCookiesFilePath(path);
     }
   }
 
@@ -105,6 +124,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final settings = ref.watch(settingsProvider);
     final controller = ref.read(settingsProvider.notifier);
 
+    if (!_proxySynced && settings.proxyUrl.isNotEmpty) {
+      _proxyController.text = settings.proxyUrl;
+      _proxySynced = true;
+    }
+
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
@@ -168,6 +192,85 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 .toList(),
             onChanged: (v) {
               if (v != null) controller.setDefaultAudioFormat(v);
+            },
+          ),
+        ),
+        ListTile(
+          leading: const Icon(Icons.drive_file_rename_outline),
+          title: Text(l10n.filenameTemplate),
+          trailing: DropdownButton<FilenameTemplate>(
+            value: settings.filenameTemplate,
+            underline: const SizedBox.shrink(),
+            items: [
+              DropdownMenuItem(value: FilenameTemplate.title, child: Text(l10n.tplTitle)),
+              DropdownMenuItem(
+                value: FilenameTemplate.uploaderTitle,
+                child: Text(l10n.tplUploaderTitle),
+              ),
+              DropdownMenuItem(
+                value: FilenameTemplate.titleResolution,
+                child: Text(l10n.tplTitleResolution),
+              ),
+              DropdownMenuItem(value: FilenameTemplate.titleId, child: Text(l10n.tplTitleId)),
+            ],
+            onChanged: (v) {
+              if (v != null) controller.setFilenameTemplate(v);
+            },
+          ),
+        ),
+
+        const Divider(height: 32),
+        _SectionHeader(title: l10n.settingsNetworkAuth),
+        ListTile(
+          leading: const Icon(Icons.cookie_outlined),
+          title: Text(l10n.settingsCookiesFile),
+          subtitle: Text(
+            settings.cookiesFilePath.isEmpty
+                ? l10n.settingsCookiesNotSet
+                : settings.cookiesFilePath,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (settings.cookiesFilePath.isNotEmpty)
+                TextButton(
+                  onPressed: () => controller.setCookiesFilePath(''),
+                  child: Text(l10n.settingsClear),
+                ),
+              IconButton(
+                icon: const Icon(Icons.upload_file_outlined),
+                onPressed: _pickCookiesFile,
+              ),
+            ],
+          ),
+          onTap: _pickCookiesFile,
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: TextField(
+            controller: _proxyController,
+            decoration: InputDecoration(
+              prefixIcon: const Icon(Icons.vpn_lock_outlined),
+              labelText: l10n.settingsProxy,
+              hintText: l10n.settingsProxyHint,
+              border: const OutlineInputBorder(),
+              isDense: true,
+              suffixIcon: _proxyController.text.isNotEmpty
+                  ? IconButton(
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _proxyController.clear();
+                        controller.setProxyUrl('');
+                        setState(() {});
+                      },
+                    )
+                  : null,
+            ),
+            onChanged: (v) {
+              controller.setProxyUrl(v.trim());
+              setState(() {});
             },
           ),
         ),

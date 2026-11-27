@@ -69,6 +69,8 @@ class EngineChannelHandler(
 
             "fetchMetadata" -> {
                 val url = call.argument<String>("url")
+                val cookiesFile = call.argument<String>("cookiesFile")
+                val proxyUrl = call.argument<String>("proxyUrl")
                 if (url.isNullOrBlank()) {
                     result.error("INVALID_URL", "URL is empty", null)
                     return
@@ -81,6 +83,12 @@ class EngineChannelHandler(
                             addOption("--flat-playlist")
                             addOption("--no-warnings")
                             addOption("--no-check-certificates")
+                            if (!cookiesFile.isNullOrBlank()) {
+                                addOption("--cookies", cookiesFile)
+                            }
+                            if (!proxyUrl.isNullOrBlank()) {
+                                addOption("--proxy", proxyUrl)
+                            }
                         }
                         val response = YoutubeDL.getInstance().execute(req)
                         withContext(Dispatchers.Main) { result.success(response.out) }

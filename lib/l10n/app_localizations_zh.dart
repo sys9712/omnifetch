@@ -28,6 +28,20 @@ class AppLocalizationsZh extends AppLocalizations {
   String get urlHint => '貼上影片、音訊或播放清單連結...';
 
   @override
+  String get batchUrlHint => '一次貼上多個連結（每行一個網址）...';
+
+  @override
+  String get singleMode => '單一連結';
+
+  @override
+  String get batchMode => '批次多連結';
+
+  @override
+  String batchAddAll(int count) {
+    return '批次加入 $count 筆連結';
+  }
+
+  @override
   String get paste => '貼上';
 
   @override
@@ -46,6 +60,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dismiss => '略過';
 
   @override
+  String get quickBestMp4 => '一鍵最佳 MP4';
+
+  @override
+  String get quickMp3320 => '一鍵 320k MP3';
+
+  @override
   String get modeVideo => '影片';
 
   @override
@@ -58,6 +78,47 @@ class AppLocalizationsZh extends AppLocalizations {
   String get selectQuality => '畫質與格式';
 
   @override
+  String get filterAllCodecs => '全部編碼';
+
+  @override
+  String get filterH264Only => '僅相容 H.264';
+
+  @override
+  String get pairedAudioTrack => '搭配音軌';
+
+  @override
+  String get autoBestAudio => '自動（最佳音軌）';
+
+  @override
+  String get audioStrategyOriginal => '原始音軌直下（免轉檔最快）';
+
+  @override
+  String get audioStrategyTranscode => '轉檔輸出（自選格式與位元率）';
+
+  @override
+  String get audioBitrate => '位元率與預估大小';
+
+  @override
+  String losslessEstimate(String size) {
+    return '無損（約 $size）';
+  }
+
+  @override
+  String get colId => 'ID';
+
+  @override
+  String get colQuality => '畫質／規格';
+
+  @override
+  String get colCodec => '編碼';
+
+  @override
+  String get colBitrate => '位元率';
+
+  @override
+  String get colSize => '預估大小';
+
+  @override
   String get containerFormat => '封裝格式';
 
   @override
@@ -68,6 +129,42 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get embedMetadata => '寫入標題與作者資訊';
+
+  @override
+  String get subtitlesSection => '字幕下載';
+
+  @override
+  String get noSubtitlesAvailable => '此影片無可用字幕';
+
+  @override
+  String get embedSubtitles => '將字幕直接封裝進影片';
+
+  @override
+  String get autoSubTag => '自動';
+
+  @override
+  String get clipSection => '片段裁切（選填）';
+
+  @override
+  String get clipStart => '開始（分:秒）';
+
+  @override
+  String get clipEnd => '結束（分:秒）';
+
+  @override
+  String get filenameTemplate => '檔名命名規則';
+
+  @override
+  String get tplTitle => '僅標題（乾淨檔名）';
+
+  @override
+  String get tplUploaderTitle => '作者 - 標題';
+
+  @override
+  String get tplTitleResolution => '標題 [解析度]';
+
+  @override
+  String get tplTitleId => '標題 [影片ID]';
 
   @override
   String get addToQueue => '加入下載佇列';
@@ -95,10 +192,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get queueEmptyHint => '請在「下載」頁籤貼上連結開始使用。';
 
   @override
+  String get showLogs => '即時日誌';
+
+  @override
+  String get hideLogs => '收合日誌';
+
+  @override
+  String get noLogsYet => '等待引擎輸出日誌...';
+
+  @override
   String get historyEmpty => '尚無下載歷史紀錄';
 
   @override
   String get searchHistory => '搜尋歷史紀錄...';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get filterVideo => '影片';
+
+  @override
+  String get filterAudio => '音訊';
 
   @override
   String get statusQueued => '排隊中';
@@ -167,6 +282,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDefaultAudioFormat => '預設音訊格式';
 
   @override
+  String get settingsNetworkAuth => '網路與驗證（Cookies / Proxy）';
+
+  @override
+  String get settingsCookiesFile => 'Cookies 檔案（cookies.txt）';
+
+  @override
+  String get settingsCookiesNotSet => '尚未匯入（僅下載公開連結）';
+
+  @override
+  String get settingsClear => '清除';
+
+  @override
+  String get settingsProxy => '代理伺服器（Proxy URL）';
+
+  @override
+  String get settingsProxyHint => '例如 http://127.0.0.1:7890 或 socks5://...';
+
+  @override
   String get settingsAppearance => '外觀與語言';
 
   @override
@@ -231,7 +364,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorInvalidUrl => '請輸入有效的 http/https 連結。';
 
   @override
-  String get errorLoginRequired => '此影音需要登入或年齡驗證（Cookies 支援預計於 v2 提供）。';
+  String get errorLoginRequired => '此影音需要登入或年齡驗證，請至「設定」匯入 cookies.txt 後重試。';
 
   @override
   String get errorGeoBlocked => '此影音在目前地區無法存取。';
@@ -280,6 +413,20 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get urlHint => '貼上影片、音訊或播放清單連結...';
 
   @override
+  String get batchUrlHint => '一次貼上多個連結（每行一個網址）...';
+
+  @override
+  String get singleMode => '單一連結';
+
+  @override
+  String get batchMode => '批次多連結';
+
+  @override
+  String batchAddAll(int count) {
+    return '批次加入 $count 筆連結';
+  }
+
+  @override
   String get paste => '貼上';
 
   @override
@@ -298,6 +445,12 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get dismiss => '略過';
 
   @override
+  String get quickBestMp4 => '一鍵最佳 MP4';
+
+  @override
+  String get quickMp3320 => '一鍵 320k MP3';
+
+  @override
   String get modeVideo => '影片';
 
   @override
@@ -310,6 +463,47 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get selectQuality => '畫質與格式';
 
   @override
+  String get filterAllCodecs => '全部編碼';
+
+  @override
+  String get filterH264Only => '僅相容 H.264';
+
+  @override
+  String get pairedAudioTrack => '搭配音軌';
+
+  @override
+  String get autoBestAudio => '自動（最佳音軌）';
+
+  @override
+  String get audioStrategyOriginal => '原始音軌直下（免轉檔最快）';
+
+  @override
+  String get audioStrategyTranscode => '轉檔輸出（自選格式與位元率）';
+
+  @override
+  String get audioBitrate => '位元率與預估大小';
+
+  @override
+  String losslessEstimate(String size) {
+    return '無損（約 $size）';
+  }
+
+  @override
+  String get colId => 'ID';
+
+  @override
+  String get colQuality => '畫質／規格';
+
+  @override
+  String get colCodec => '編碼';
+
+  @override
+  String get colBitrate => '位元率';
+
+  @override
+  String get colSize => '預估大小';
+
+  @override
   String get containerFormat => '封裝格式';
 
   @override
@@ -320,6 +514,42 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get embedMetadata => '寫入標題與作者資訊';
+
+  @override
+  String get subtitlesSection => '字幕下載';
+
+  @override
+  String get noSubtitlesAvailable => '此影片無可用字幕';
+
+  @override
+  String get embedSubtitles => '將字幕直接封裝進影片';
+
+  @override
+  String get autoSubTag => '自動';
+
+  @override
+  String get clipSection => '片段裁切（選填）';
+
+  @override
+  String get clipStart => '開始（分:秒）';
+
+  @override
+  String get clipEnd => '結束（分:秒）';
+
+  @override
+  String get filenameTemplate => '檔名命名規則';
+
+  @override
+  String get tplTitle => '僅標題（乾淨檔名）';
+
+  @override
+  String get tplUploaderTitle => '作者 - 標題';
+
+  @override
+  String get tplTitleResolution => '標題 [解析度]';
+
+  @override
+  String get tplTitleId => '標題 [影片ID]';
 
   @override
   String get addToQueue => '加入下載佇列';
@@ -347,10 +577,28 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get queueEmptyHint => '請在「下載」頁籤貼上連結開始使用。';
 
   @override
+  String get showLogs => '即時日誌';
+
+  @override
+  String get hideLogs => '收合日誌';
+
+  @override
+  String get noLogsYet => '等待引擎輸出日誌...';
+
+  @override
   String get historyEmpty => '尚無下載歷史紀錄';
 
   @override
   String get searchHistory => '搜尋歷史紀錄...';
+
+  @override
+  String get filterAll => '全部';
+
+  @override
+  String get filterVideo => '影片';
+
+  @override
+  String get filterAudio => '音訊';
 
   @override
   String get statusQueued => '排隊中';
@@ -419,6 +667,24 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get settingsDefaultAudioFormat => '預設音訊格式';
 
   @override
+  String get settingsNetworkAuth => '網路與驗證（Cookies / Proxy）';
+
+  @override
+  String get settingsCookiesFile => 'Cookies 檔案（cookies.txt）';
+
+  @override
+  String get settingsCookiesNotSet => '尚未匯入（僅下載公開連結）';
+
+  @override
+  String get settingsClear => '清除';
+
+  @override
+  String get settingsProxy => '代理伺服器（Proxy URL）';
+
+  @override
+  String get settingsProxyHint => '例如 http://127.0.0.1:7890 或 socks5://...';
+
+  @override
   String get settingsAppearance => '外觀與語言';
 
   @override
@@ -483,7 +749,7 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get errorInvalidUrl => '請輸入有效的 http/https 連結。';
 
   @override
-  String get errorLoginRequired => '此影音需要登入或年齡驗證（Cookies 支援預計於 v2 提供）。';
+  String get errorLoginRequired => '此影音需要登入或年齡驗證，請至「設定」匯入 cookies.txt 後重試。';
 
   @override
   String get errorGeoBlocked => '此影音在目前地區無法存取。';
