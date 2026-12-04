@@ -1,6 +1,6 @@
-# 萬象擷影（OmniFetch）
+# 萬象流影（OmniFetch）
 
-**萬象擷影（OmniFetch）** 是一款**開源（GNU GPLv3）、全本機執行、免伺服器**的跨平台影音下載應用程式，支援 **Windows、macOS、Linux** 桌面端與 **Android** 原生 App。底層整合 `yt-dlp` 與靜態編譯版 `FFmpeg` / `FFprobe`，支援超過 1,000 個影音平台（YouTube、Bilibili、TikTok、Instagram、X / Twitter、Twitch、SoundCloud、Vimeo 等）。
+**萬象流影（OmniFetch）** 是一款**開源（GNU GPLv3）、全本機執行、免伺服器**的跨平台影音下載應用程式，支援 **Windows、macOS、Linux** 桌面端與 **Android** 原生 App。底層整合 `yt-dlp` 與靜態編譯版 `FFmpeg` / `FFprobe`，支援超過 1,000 個影音平台（YouTube、Bilibili、TikTok、Instagram、X / Twitter、Twitch、SoundCloud、Vimeo 等）。
 
 > 完整圖文操作教學與進階技巧請參閱 **[詳細使用說明書（docs/USER_GUIDE.md）](docs/USER_GUIDE.md)**。
 
@@ -51,7 +51,7 @@
 ### Android（通用版 APK，Android 7.0 / API 24 以上）
 1. 下載 `android-universal-apk` 中的 **`app-release.apk`** 直接安裝（通用版支援所有常見手機架構）。
 2. 首次開啟時會自動更新 `yt-dlp` 引擎；若跳出通知權限提示，建議允許通知以在背景下載時於通知列即時查看進度。
-3. 可直接在 YouTube、TikTok、瀏覽器中點擊「**分享 → 萬象擷影**」自動帶入連結解析。
+3. 可直接在 YouTube、TikTok、瀏覽器中點擊「**分享 → 萬象流影**」自動帶入連結解析。
 
 ---
 
