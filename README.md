@@ -25,36 +25,33 @@
 
 請前往本專案的 **GitHub Releases** 或 **GitHub Actions Artifacts** 下載對應平台的壓縮檔／APK：
 
-### Windows（x64）
+### Windows（x64 輕量版）
 1. 下載 `omnifetch-windows-x64.zip` 並解壓縮至任意資料夾（例如 `C:\Apps\OmniFetch`）。
-2. 直接雙擊 `omnifetch.exe` 即可使用（已內嵌 `yt-dlp.exe`、`ffmpeg.exe` 與 `ffprobe.exe`）。
+2. 雙擊 `omnifetch.exe`，首次啟動會自動下載最新版 `yt-dlp`、`ffmpeg` 與 `ffprobe`，驗證完成後即開啟主畫面。
 
-### macOS（Apple Silicon / arm64）
+### macOS（輕量版）
 1. 下載 `omnifetch-macos.zip` 解壓縮，將 `omnifetch.app` 拖曳至「應用程式（Applications）」資料夾。
-2. 由於開源未付費簽章 App 會觸發 macOS Gatekeeper 隔離保護，首次開啟前請打開「終端機（Terminal）」執行一行指令移除隔離標記（同時放行內嵌的 `yt-dlp` 與 `ffmpeg`）：
+2. 由於開源未付費簽章 App 會觸發 macOS Gatekeeper 隔離保護，首次開啟前請打開「終端機（Terminal）」執行一行指令移除隔離標記：
    ```bash
    xattr -cr /Applications/omnifetch.app
    ```
-3. 之後直接雙擊 `omnifetch.app` 即可正常執行。
+3. 之後雙擊 `omnifetch.app`，首次啟動會自動下載最新版 `yt-dlp`、`ffmpeg` 與 `ffprobe`。
 
-### Linux（x64）
+### Linux（x64 輕量版）
 1. 下載 `omnifetch-linux-x64.tar.gz` 並解壓縮：
    ```bash
    mkdir -p ~/Applications/omnifetch
    tar -xzf omnifetch-linux-x64.tar.gz -C ~/Applications/omnifetch
    ```
-2. 直接執行主程式（已內嵌靜態版 `yt-dlp`、`ffmpeg` 與 `ffprobe`，不依賴系統 FFmpeg 版本）：
+2. 直接執行主程式，首次啟動會自動下載靜態版 `yt-dlp`、`ffmpeg` 與 `ffprobe`：
    ```bash
    ~/Applications/omnifetch/omnifetch
    ```
 
-### Android（Android 7.0 / API 24 以上）
-1. 下載 `android-apks` 壓縮檔，建議依手機架構選擇：
-   - **現代多數 Android 手機（推薦）**：安裝 `app-arm64-v8a-release.apk`（體積較小）。
-   - **舊款 32 位元手機**：安裝 `app-armeabi-v7a-release.apk`。
-   - **不確定架構**：安裝通用版 `app-release.apk`。
-2. 首次開啟時若跳出通知權限提示，建議允許通知以在背景下載時於通知列即時查看進度。
-3. 可直接在 YouTube、TikTok、瀏覽器中點擊「**分享 → OmniFetch**」自動帶入連結解析。
+### Android（通用版 APK，Android 7.0 / API 24 以上）
+1. 下載 `android-universal-apk` 中的 **`app-release.apk`** 直接安裝（通用版支援所有常見手機架構）。
+2. 首次開啟時會自動更新 `yt-dlp` 引擎；若跳出通知權限提示，建議允許通知以在背景下載時於通知列即時查看進度。
+3. 可直接在 YouTube、TikTok、瀏覽器中點擊「**分享 → 萬象擷影**」自動帶入連結解析。
 
 ---
 

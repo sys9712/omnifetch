@@ -221,8 +221,10 @@ class DesktopYtDlpEngine implements DownloaderEngine {
   @override
   Future<EngineUpdateResult> updateEngine() async {
     final current = await getEngineVersion();
-    return _binaryManager.updateYtDlp(
+    final ytDlpResult = await _binaryManager.updateYtDlp(
       currentVersion: current == 'Not installed' ? null : current,
     );
+    await _binaryManager.ensureFfmpegInstalled();
+    return ytDlpResult;
   }
 }

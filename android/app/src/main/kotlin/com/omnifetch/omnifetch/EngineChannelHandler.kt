@@ -4,7 +4,6 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import com.yausername.aria2c.Aria2c
 import com.yausername.ffmpeg.FFmpeg
 import com.yausername.youtubedl_android.YoutubeDL
 import com.yausername.youtubedl_android.YoutubeDLRequest
@@ -184,11 +183,6 @@ class EngineChannelHandler(
                 FFmpeg.getInstance().init(context.applicationContext)
             } catch (e: Throwable) {
                 Log.w("OmniFetchEngine", "FFmpeg init failed", e)
-            }
-            try {
-                Aria2c.getInstance().init(context.applicationContext)
-            } catch (e: Throwable) {
-                Log.w("OmniFetchEngine", "Aria2c init failed", e)
             }
             initialized = true
         }

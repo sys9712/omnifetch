@@ -6,8 +6,8 @@ import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
-/// Manages bundled and user-updatable yt-dlp & FFmpeg binaries on Desktop
-/// (Windows / macOS / Linux).
+/// Manages self-downloading and self-updating yt-dlp, FFmpeg, and FFprobe
+/// binaries on Desktop (Windows / macOS / Linux) so app installers stay ultra-lightweight.
 class DesktopBinaryManager {
   DesktopBinaryManager({Dio? dio}) : _dio = dio ?? Dio();
 
@@ -28,39 +28,24 @@ class DesktopBinaryManager {
   String get ffmpegFileName => Platform.isWindows ? 'ffmpeg.exe' : 'ffmpeg';
   String get ffprobeFileName => Platform.isWindows ? 'ffprobe.exe' : 'ffprobe';
 
-  /// Copies bundled binaries next to the app executable into the writable
-  /// support directory if not yet present (and refreshes ffmpeg/ffprobe if updated).
+  /// Copies any optionally bundled binaries next to the app executable into
+  /// the writable support directory if present.
   Future<void> ensureBinariesReady() async {
     final binDir = await getBinDirectory();
     final bundledBinDir = _locateBundledBinDir();
     if (bundledBinDir == null) return;
 
-    // Copy yt-dlp only if not yet present so in-app yt-dlp updates are preserved.
-    final ytDlpTarget = File(p.join(binDir.path, ytDlpFileName));
-    final ytDlpBundled = File(p.join(bundledBinDir.path, ytDlpFileName));
-    if (!await ytDlpTarget.exists() && await ytDlpBundled.exists()) {
-      await ytDlpBundled.copy(ytDlpTarget.path);
-      await _makeExecutableIfUnix(ytDlpTarget.path);
-    }
-
-    // Sync both ffmpeg and ffprobe (refresh if missing or bundled size changed).
-    for (final name in [ffmpegFileName, ffprobeFileName]) {
+    for (final name in [ytDlpFileName, ffmpegFileName, ffprobeFileName]) {
       final target = File(p.join(binDir.path, name));
       final bundled = File(p.join(bundledBinDir.path, name));
-      if (!await bundled.exists()) continue;
-      final needsCopy = !await target.exists() ||
-          await target.length() != await bundled.length();
-      if (needsCopy) {
+      if (!await target.exists() && await bundled.exists()) {
         await bundled.copy(target.path);
         await _makeExecutableIfUnix(target.path);
       }
     }
   }
 
-  /// Resolves the best available yt-dlp path:
-  /// 1) Writable user bin dir (supports in-app updates)
-  /// 2) Bundled app resources dir
-  /// 3) System PATH fallback
+  /// Resolves yt-dlp path from user bin dir, bundled dir, or system PATH.
   Future<String> resolveYtDlpPath() async {
     final binDir = await getBinDirectory();
     final local = File(p.join(binDir.path, ytDlpFileName));
@@ -81,19 +66,107 @@ class DesktopBinaryManager {
     );
   }
 
-  /// Resolves FFmpeg directory for `--ffmpeg-location`, or null if on PATH.
+  /// Resolves FFmpeg/FFprobe directory for `--ffmpeg-location`, or null if on PATH.
   Future<String?> resolveFfmpegLocation() async {
     final binDir = await getBinDirectory();
-    final local = File(p.join(binDir.path, ffmpegFileName));
-    if (await local.exists()) return binDir.path;
+    final localFfmpeg = File(p.join(binDir.path, ffmpegFileName));
+    final localFfprobe = File(p.join(binDir.path, ffprobeFileName));
+    if (await localFfmpeg.exists() && await localFfprobe.exists()) {
+      return binDir.path;
+    }
 
     final bundled = _locateBundledBinDir();
     if (bundled != null) {
-      final bundledFile = File(p.join(bundled.path, ffmpegFileName));
-      if (await bundledFile.exists()) return bundled.path;
+      final bundledFfmpeg = File(p.join(bundled.path, ffmpegFileName));
+      final bundledFfprobe = File(p.join(bundled.path, ffprobeFileName));
+      if (await bundledFfmpeg.exists() && await bundledFfprobe.exists()) {
+        return bundled.path;
+      }
     }
 
     return null;
+  }
+
+  /// Checks whether both FFmpeg and FFprobe are available locally or on PATH.
+  Future<bool> hasFfmpegAndFfprobe() async {
+    if (await resolveFfmpegLocation() != null) return true;
+    final sysFfmpeg = await _which(ffmpegFileName);
+    final sysFfprobe = await _which(ffprobeFileName);
+    return sysFfmpeg != null && sysFfprobe != null;
+  }
+
+  /// Automatically downloads static FFmpeg & FFprobe for the current desktop OS
+  /// if not already installed.
+  Future<void> ensureFfmpegInstalled() async {
+    if (await hasFfmpegAndFfprobe()) return;
+
+    final binDir = await getBinDirectory();
+    final tempDir = await Directory.systemTemp.createTemp('omnifetch_ffmpeg_');
+    try {
+      if (Platform.isWindows) {
+        final zipPath = p.join(tempDir.path, 'ffmpeg.zip');
+        final extractDir = p.join(tempDir.path, 'out');
+        await _dio.download(
+          'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip',
+          zipPath,
+        );
+        final res = await Process.run('powershell', [
+          '-NoProfile',
+          '-Command',
+          'Expand-Archive -Path "$zipPath" -DestinationPath "$extractDir" -Force',
+        ]);
+        if (res.exitCode != 0) {
+          throw EngineException(
+            AppErrorCode.binaryMissing,
+            'Failed to extract FFmpeg on Windows: ${res.stderr}',
+          );
+        }
+        await _copyBinaryFromTree(extractDir, ffmpegFileName, binDir.path);
+        await _copyBinaryFromTree(extractDir, ffprobeFileName, binDir.path);
+      } else if (Platform.isMacOS) {
+        final archRes = await Process.run('uname', ['-m']);
+        final arch = archRes.stdout.toString().trim() == 'arm64' ? 'arm64' : 'amd64';
+        for (final tool in ['ffmpeg', 'ffprobe']) {
+          final zipPath = p.join(tempDir.path, '$tool.zip');
+          final extractDir = p.join(tempDir.path, tool);
+          await Directory(extractDir).create(recursive: true);
+          await _dio.download(
+            'https://ffmpeg.martin-riedl.de/redirect/latest/macos/$arch/release/$tool.zip',
+            zipPath,
+          );
+          final res = await Process.run('unzip', ['-o', zipPath, '-d', extractDir]);
+          if (res.exitCode != 0) {
+            throw EngineException(
+              AppErrorCode.binaryMissing,
+              'Failed to extract $tool on macOS: ${res.stderr}',
+            );
+          }
+          await _copyBinaryFromTree(extractDir, tool, binDir.path);
+        }
+      } else {
+        // Linux x64 static build
+        final tarPath = p.join(tempDir.path, 'ffmpeg.tar.xz');
+        final extractDir = p.join(tempDir.path, 'out');
+        await Directory(extractDir).create(recursive: true);
+        await _dio.download(
+          'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz',
+          tarPath,
+        );
+        final res = await Process.run('tar', ['-xf', tarPath, '-C', extractDir]);
+        if (res.exitCode != 0) {
+          throw EngineException(
+            AppErrorCode.binaryMissing,
+            'Failed to extract FFmpeg on Linux: ${res.stderr}',
+          );
+        }
+        await _copyBinaryFromTree(extractDir, ffmpegFileName, binDir.path);
+        await _copyBinaryFromTree(extractDir, ffprobeFileName, binDir.path);
+      }
+    } finally {
+      try {
+        await tempDir.delete(recursive: true);
+      } catch (_) {}
+    }
   }
 
   /// Downloads the latest official yt-dlp release binary for the current OS
@@ -158,6 +231,26 @@ class DesktopBinaryManager {
     );
   }
 
+  Future<void> _copyBinaryFromTree(
+    String rootDir,
+    String fileName,
+    String destDir,
+  ) async {
+    final root = Directory(rootDir);
+    await for (final entity in root.list(recursive: true, followLinks: false)) {
+      if (entity is File && p.basename(entity.path) == fileName) {
+        final targetPath = p.join(destDir, fileName);
+        await entity.copy(targetPath);
+        await _makeExecutableIfUnix(targetPath);
+        return;
+      }
+    }
+    throw EngineException(
+      AppErrorCode.binaryMissing,
+      'Could not find $fileName in downloaded FFmpeg archive',
+    );
+  }
+
   String _releaseAssetNameForCurrentPlatform() {
     if (Platform.isWindows) return 'yt-dlp.exe';
     if (Platform.isMacOS) return 'yt-dlp_macos';
@@ -169,7 +262,6 @@ class DesktopBinaryManager {
     final candidates = <Directory>[
       Directory(p.join(exeDir.path, 'bin')),
       Directory(p.join(exeDir.path, 'data', 'flutter_assets', 'bin')),
-      // macOS .app/Contents/MacOS -> ../Resources/bin
       Directory(p.join(exeDir.parent.path, 'Resources', 'bin')),
     ];
     for (final dir in candidates) {
