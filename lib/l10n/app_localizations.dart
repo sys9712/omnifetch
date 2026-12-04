@@ -735,6 +735,36 @@ abstract class AppLocalizations {
   /// **'Check for engine updates on startup'**
   String get engineAutoUpdate;
 
+  /// No description provided for @engineSetupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Setting Up Download Engine'**
+  String get engineSetupTitle;
+
+  /// No description provided for @engineSetupDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading the latest yt-dlp engine for first-time setup. The app will open automatically once ready...'**
+  String get engineSetupDesc;
+
+  /// No description provided for @engineRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Engine Required'**
+  String get engineRequiredTitle;
+
+  /// No description provided for @engineRequiredDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'The yt-dlp engine could not be downloaded or verified. Please check your internet connection and download the engine to continue.'**
+  String get engineRequiredDesc;
+
+  /// No description provided for @engineDownloadRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Download Engine'**
+  String get engineDownloadRetry;
+
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:

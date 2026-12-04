@@ -11,6 +11,8 @@ import 'package:omnifetch/ui/screens/history_screen.dart';
 import 'package:omnifetch/ui/screens/queue_screen.dart';
 import 'package:omnifetch/ui/screens/settings_screen.dart';
 
+enum _EngineGateState { checking, ready, failed }
+
 class HomeShell extends ConsumerStatefulWidget {
   const HomeShell({super.key});
 
@@ -24,6 +26,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
   String? _clipboardUrl;
   String? _lastDismissedClipboardUrl;
   bool _isAutoUpdatingEngine = false;
+  _EngineGateState _gateState = _EngineGateState.checking;
+  String? _gateErrorDetail;
   StreamSubscription<String>? _shareSub;
 
   @override
@@ -33,15 +37,16 @@ class _HomeShellState extends ConsumerState<HomeShell>
     _bootstrapServices();
   }
 
-  Future<void> _bootstrapServices() async {
-    final engine = ref.read(downloaderEngineProvider);
-    try {
-      await engine.initialize();
-    } catch (_) {
-      // Non-fatal; user can update engine from Settings.
-    }
+  static bool _isValidVersion(String? version) {
+    if (version == null) return false;
+    final trimmed = version.trim();
+    return trimmed.isNotEmpty &&
+        trimmed != 'Not installed' &&
+        trimmed != 'Unknown';
+  }
 
-    unawaited(_autoUpdateEngineIfNeeded());
+  Future<void> _bootstrapServices() async {
+    await _ensureEngineReady();
 
     final shareService = ref.read(shareIntentServiceProvider);
     _shareSub = shareService.sharedUrls.listen((url) {
@@ -54,27 +59,103 @@ class _HomeShellState extends ConsumerState<HomeShell>
     await _checkClipboard();
   }
 
-  Future<void> _autoUpdateEngineIfNeeded() async {
+  /// Ensures yt-dlp is downloaded & verified before unlocking the main UI.
+  /// - First run: automatically downloads yt-dlp and verifies its version.
+  /// - If download or verification fails: stays on the warning gate screen.
+  /// - Subsequent runs: verifies engine exists, unlocks immediately, and
+  ///   silently checks for updates every 24h in background.
+  Future<void> _ensureEngineReady({bool forceDownload = false}) async {
+    if (mounted) {
+      setState(() {
+        _gateState = _EngineGateState.checking;
+        _gateErrorDetail = null;
+      });
+    }
+
     final db = ref.read(appDatabaseProvider);
     final engine = ref.read(downloaderEngineProvider);
 
     try {
-      final lastCheckRaw = await db.getSetting('lastEngineUpdateCheckAt');
-      final autoCheckSetting = await db.getSetting('autoCheckEngineUpdate');
-      final autoCheckEnabled = autoCheckSetting != 'false';
-      final isFirstLaunch = lastCheckRaw == null || lastCheckRaw.isEmpty;
+      await engine.initialize();
+      final setupDone = (await db.getSetting('engineInitialSetupDone')) == 'true';
 
-      var shouldUpdate = isFirstLaunch;
-      if (!shouldUpdate && autoCheckEnabled) {
+      if (!setupDone || forceDownload) {
+        final updateResult = await engine.updateEngine();
+        final verifiedVersion = await engine.getEngineVersion();
+        final finalVersion = _isValidVersion(verifiedVersion)
+            ? verifiedVersion
+            : updateResult.version;
+
+        if (!_isValidVersion(finalVersion)) {
+          throw Exception('yt-dlp verification failed after download');
+        }
+
+        await db.setSetting('engineInitialSetupDone', 'true');
+        await db.setSetting(
+          'lastEngineUpdateCheckAt',
+          DateTime.now().toIso8601String(),
+        );
+
+        if (!mounted) return;
+        ref.read(engineVersionProvider.notifier).state = finalVersion;
+        setState(() => _gateState = _EngineGateState.ready);
+        return;
+      }
+
+      // Subsequent run: verify engine binary is still intact.
+      final existingVersion = await engine.getEngineVersion();
+      if (_isValidVersion(existingVersion)) {
+        if (!mounted) return;
+        ref.read(engineVersionProvider.notifier).state = existingVersion;
+        setState(() => _gateState = _EngineGateState.ready);
+        unawaited(_backgroundPeriodicUpdateCheck());
+        return;
+      }
+
+      // Binary missing on subsequent run: attempt automatic re-download.
+      final updateResult = await engine.updateEngine();
+      final verifiedVersion = await engine.getEngineVersion();
+      final finalVersion = _isValidVersion(verifiedVersion)
+          ? verifiedVersion
+          : updateResult.version;
+      if (!_isValidVersion(finalVersion)) {
+        throw Exception('yt-dlp binary missing and re-download failed');
+      }
+
+      await db.setSetting(
+        'lastEngineUpdateCheckAt',
+        DateTime.now().toIso8601String(),
+      );
+      if (!mounted) return;
+      ref.read(engineVersionProvider.notifier).state = finalVersion;
+      setState(() => _gateState = _EngineGateState.ready);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _gateState = _EngineGateState.failed;
+        _gateErrorDetail = e.toString();
+      });
+    }
+  }
+
+  Future<void> _backgroundPeriodicUpdateCheck() async {
+    final db = ref.read(appDatabaseProvider);
+    final engine = ref.read(downloaderEngineProvider);
+
+    try {
+      final autoCheckSetting = await db.getSetting('autoCheckEngineUpdate');
+      if (autoCheckSetting == 'false') return;
+
+      final lastCheckRaw = await db.getSetting('lastEngineUpdateCheckAt');
+      if (lastCheckRaw != null && lastCheckRaw.isNotEmpty) {
         final lastCheck = DateTime.tryParse(lastCheckRaw);
-        if (lastCheck == null ||
-            DateTime.now().difference(lastCheck) >= const Duration(hours: 24)) {
-          shouldUpdate = true;
+        if (lastCheck != null &&
+            DateTime.now().difference(lastCheck) < const Duration(hours: 24)) {
+          return;
         }
       }
 
-      if (!shouldUpdate || !mounted) return;
-
+      if (!mounted) return;
       setState(() => _isAutoUpdatingEngine = true);
       final result = await engine.updateEngine();
       await db.setSetting(
@@ -95,7 +176,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
         }
       }
     } catch (_) {
-      // Non-fatal on offline first launch; user can still retry manually in Settings.
+      // Periodic background check is non-fatal when engine is already installed.
     } finally {
       if (mounted) {
         setState(() => _isAutoUpdatingEngine = false);
@@ -105,7 +186,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed &&
+        _gateState == _EngineGateState.ready) {
       _checkClipboard();
     }
   }
@@ -130,9 +212,124 @@ class _HomeShellState extends ConsumerState<HomeShell>
     super.dispose();
   }
 
+  Widget _buildEngineGateScreen(BuildContext context, AppLocalizations l10n) {
+    final theme = Theme.of(context);
+    final isChecking = _gateState == _EngineGateState.checking;
+
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 440),
+              child: Card(
+                elevation: 0,
+                color: theme.colorScheme.surfaceContainerLow,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                    color: isChecking
+                        ? theme.colorScheme.outlineVariant
+                        : theme.colorScheme.error,
+                  ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(28),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isChecking
+                            ? Icons.downloading_rounded
+                            : Icons.warning_amber_rounded,
+                        size: 56,
+                        color: isChecking
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.error,
+                      ),
+                      const SizedBox(height: 16),
+                      Text(
+                        l10n.appTitle,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        isChecking
+                            ? l10n.engineSetupTitle
+                            : l10n.engineRequiredTitle,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        isChecking
+                            ? l10n.engineSetupDesc
+                            : l10n.engineRequiredDesc,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 24),
+                      if (isChecking) ...[
+                        const LinearProgressIndicator(),
+                      ] else ...[
+                        if (_gateErrorDetail != null &&
+                            _gateErrorDetail!.isNotEmpty) ...[
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.errorContainer,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              _gateErrorDetail!,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                                fontFamily: 'monospace',
+                              ),
+                              maxLines: 4,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: () =>
+                                _ensureEngineReady(forceDownload: true),
+                            icon: const Icon(Icons.download_rounded),
+                            label: Text(l10n.engineDownloadRetry),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+
+    if (_gateState != _EngineGateState.ready) {
+      return _buildEngineGateScreen(context, l10n);
+    }
+
     final tasks = ref.watch(downloadQueueProvider);
     final activeCount = tasks.where((t) => t.isActive).length;
     final isWide = MediaQuery.sizeOf(context).width >= 720;

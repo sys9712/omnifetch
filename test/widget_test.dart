@@ -18,6 +18,9 @@ void main() {
 
     when(() => engine.initialize()).thenAnswer((_) async {});
     when(() => engine.getEngineVersion()).thenAnswer((_) async => '2026.11.01');
+    when(() => engine.updateEngine()).thenAnswer(
+      (_) async => const EngineUpdateResult(updated: true, version: '2026.11.01'),
+    );
     when(
       () => engine.fetchMetadata(
         any(),
@@ -120,8 +123,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // First launch should automatically trigger engine update once.
+    // First launch should automatically trigger engine update and mark setup done.
     verify(() => engine.updateEngine()).called(1);
+    expect(await db.getSetting('engineInitialSetupDone'), 'true');
     expect(await db.getSetting('lastEngineUpdateCheckAt'), isNotNull);
 
     // Tap Settings tab in bottom NavigationBar.
@@ -131,6 +135,48 @@ void main() {
     expect(find.text('General'), findsOneWidget);
     expect(find.text('Network & Authentication'), findsOneWidget);
     expect(tester.takeException(), isNull);
+
+    await db.close();
+  });
+
+  testWidgets('blocks main UI on warning gate when first-run yt-dlp download fails, then unlocks on retry', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    final engine = FakeDownloaderEngine();
+    var attempts = 0;
+
+    when(() => engine.initialize()).thenAnswer((_) async {});
+    when(() => engine.getEngineVersion()).thenAnswer((_) async => '2026.12.01');
+    when(() => engine.updateEngine()).thenAnswer((_) async {
+      attempts++;
+      if (attempts == 1) {
+        throw Exception('No internet connection');
+      }
+      return const EngineUpdateResult(updated: true, version: '2026.12.01');
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          appDatabaseProvider.overrideWithValue(db),
+          downloaderEngineProvider.overrideWithValue(engine),
+        ],
+        child: const OmniFetchApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Should stay on the warning gate screen and NOT show the main download TextField.
+    expect(find.text('Download Engine Required'), findsOneWidget);
+    expect(find.text('Download Engine'), findsOneWidget);
+    expect(find.byType(TextField), findsNothing);
+
+    // Tap Download Engine to retry; succeeds and unlocks main UI.
+    await tester.tap(find.text('Download Engine'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Download Engine Required'), findsNothing);
+    expect(find.byType(TextField), findsOneWidget);
+    expect(await db.getSetting('engineInitialSetupDone'), 'true');
 
     await db.close();
   });

@@ -336,6 +336,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get engineAutoUpdate => '啟動時自動檢查引擎更新';
 
   @override
+  String get engineSetupTitle => '正在準備下載引擎';
+
+  @override
+  String get engineSetupDesc => '首次使用正在自動下載最新版 yt-dlp 下載引擎，完成驗證後將自動開啟主畫面...';
+
+  @override
+  String get engineRequiredTitle => '需要下載引擎才能使用';
+
+  @override
+  String get engineRequiredDesc =>
+      '尚未完成 yt-dlp 下載引擎的下載或驗證。請確認網路連線正常後，點擊下方按鈕下載引擎才能進入下載介面。';
+
+  @override
+  String get engineDownloadRetry => '下載／重試安裝引擎';
+
+  @override
   String get settingsAbout => '關於與版本更新';
 
   @override
@@ -719,6 +735,22 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get engineAutoUpdate => '啟動時自動檢查引擎更新';
+
+  @override
+  String get engineSetupTitle => '正在準備下載引擎';
+
+  @override
+  String get engineSetupDesc => '首次使用正在自動下載最新版 yt-dlp 下載引擎，完成驗證後將自動開啟主畫面...';
+
+  @override
+  String get engineRequiredTitle => '需要下載引擎才能使用';
+
+  @override
+  String get engineRequiredDesc =>
+      '尚未完成 yt-dlp 下載引擎的下載或驗證。請確認網路連線正常後，點擊下方按鈕下載引擎才能進入下載介面。';
+
+  @override
+  String get engineDownloadRetry => '下載／重試安裝引擎';
 
   @override
   String get settingsAbout => '關於與版本更新';

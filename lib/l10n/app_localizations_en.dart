@@ -337,6 +337,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get engineAutoUpdate => 'Check for engine updates on startup';
 
   @override
+  String get engineSetupTitle => 'Setting Up Download Engine';
+
+  @override
+  String get engineSetupDesc =>
+      'Downloading the latest yt-dlp engine for first-time setup. The app will open automatically once ready...';
+
+  @override
+  String get engineRequiredTitle => 'Download Engine Required';
+
+  @override
+  String get engineRequiredDesc =>
+      'The yt-dlp engine could not be downloaded or verified. Please check your internet connection and download the engine to continue.';
+
+  @override
+  String get engineDownloadRetry => 'Download Engine';
+
+  @override
   String get settingsAbout => 'About & App Updates';
 
   @override
