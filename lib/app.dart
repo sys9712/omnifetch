@@ -13,6 +13,8 @@ class OmniFetchApp extends ConsumerWidget {
 
     return MaterialApp(
       title: 'OmniFetch',
+      onGenerateTitle: (context) =>
+          AppLocalizations.of(context)?.appTitle ?? 'OmniFetch',
       debugShowCheckedModeBanner: false,
       themeMode: settings.themeMode,
       locale: settings.locale,
