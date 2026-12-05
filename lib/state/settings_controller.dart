@@ -7,6 +7,15 @@ import 'package:omnifetch/data/models/media_info.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
+/// Selectable GUI visual styles for OmniFetch.
+enum GuiStyle {
+  proBlue,
+  emerald,
+  amberStudio,
+  auroraViolet,
+  monochrome,
+}
+
 class AppSettings {
   const AppSettings({
     this.downloadDir = '',
@@ -16,6 +25,8 @@ class AppSettings {
     this.filenameTemplate = FilenameTemplate.title,
     this.cookiesFilePath = '',
     this.proxyUrl = '',
+    this.guiStyle = GuiStyle.proBlue,
+    this.enableNotifications = true,
     this.themeMode = ThemeMode.system,
     this.localeCode,
     this.autoCheckEngineUpdate = true,
@@ -28,6 +39,8 @@ class AppSettings {
   final FilenameTemplate filenameTemplate;
   final String cookiesFilePath;
   final String proxyUrl;
+  final GuiStyle guiStyle;
+  final bool enableNotifications;
   final ThemeMode themeMode;
   final String? localeCode;
   final bool autoCheckEngineUpdate;
@@ -52,6 +65,8 @@ class AppSettings {
     FilenameTemplate? filenameTemplate,
     String? cookiesFilePath,
     String? proxyUrl,
+    GuiStyle? guiStyle,
+    bool? enableNotifications,
     ThemeMode? themeMode,
     String? localeCode,
     bool clearLocale = false,
@@ -65,6 +80,8 @@ class AppSettings {
       filenameTemplate: filenameTemplate ?? this.filenameTemplate,
       cookiesFilePath: cookiesFilePath ?? this.cookiesFilePath,
       proxyUrl: proxyUrl ?? this.proxyUrl,
+      guiStyle: guiStyle ?? this.guiStyle,
+      enableNotifications: enableNotifications ?? this.enableNotifications,
       themeMode: themeMode ?? this.themeMode,
       localeCode: clearLocale ? null : (localeCode ?? this.localeCode),
       autoCheckEngineUpdate: autoCheckEngineUpdate ?? this.autoCheckEngineUpdate,
@@ -88,6 +105,8 @@ class SettingsController extends StateNotifier<AppSettings> {
     final filenameTemplateStr = await _db.getSetting('filenameTemplate');
     final cookiesFilePath = await _db.getSetting('cookiesFilePath') ?? '';
     final proxyUrl = await _db.getSetting('proxyUrl') ?? '';
+    final guiStyleStr = await _db.getSetting('guiStyle');
+    final notifyStr = await _db.getSetting('enableNotifications');
     final themeStr = await _db.getSetting('themeMode');
     final localeCode = await _db.getSetting('localeCode');
     final autoUpdateStr = await _db.getSetting('autoCheckEngineUpdate');
@@ -113,6 +132,11 @@ class SettingsController extends StateNotifier<AppSettings> {
       ),
       cookiesFilePath: cookiesFilePath,
       proxyUrl: proxyUrl,
+      guiStyle: GuiStyle.values.firstWhere(
+        (e) => e.name == guiStyleStr,
+        orElse: () => GuiStyle.proBlue,
+      ),
+      enableNotifications: notifyStr != 'false',
       themeMode: ThemeMode.values.firstWhere(
         (e) => e.name == themeStr,
         orElse: () => ThemeMode.system,
@@ -156,6 +180,16 @@ class SettingsController extends StateNotifier<AppSettings> {
   Future<void> setProxyUrl(String url) async {
     state = state.copyWith(proxyUrl: url);
     await _db.setSetting('proxyUrl', url);
+  }
+
+  Future<void> setGuiStyle(GuiStyle style) async {
+    state = state.copyWith(guiStyle: style);
+    await _db.setSetting('guiStyle', style.name);
+  }
+
+  Future<void> setEnableNotifications(bool enabled) async {
+    state = state.copyWith(enableNotifications: enabled);
+    await _db.setSetting('enableNotifications', enabled.toString());
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {

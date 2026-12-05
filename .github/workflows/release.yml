@@ -63,6 +63,7 @@ jobs:
       - name: Package lightweight Linux bundle (engines download on first run)
         run: |
           cp linux/install-desktop.sh build/linux/x64/release/bundle/install-desktop.sh
+          cp linux/app_icon.png build/linux/x64/release/bundle/app_icon.png
           chmod +x build/linux/x64/release/bundle/install-desktop.sh
           tar -czf omnifetch-linux-x64.tar.gz -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v4

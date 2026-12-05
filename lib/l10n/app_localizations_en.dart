@@ -304,6 +304,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance & Language';
 
   @override
+  String get settingsGuiStyle => 'GUI Style';
+
+  @override
+  String get styleProBlue => 'Pro Slate Blue';
+
+  @override
+  String get styleEmerald => 'Emerald Minimal';
+
+  @override
+  String get styleAmberStudio => 'Amber Studio';
+
+  @override
+  String get styleAuroraViolet => 'Aurora Violet';
+
+  @override
+  String get styleMonochrome => 'Pure Monochrome';
+
+  @override
+  String get settingsNotifications => 'System Notifications (Done / Failed)';
+
+  @override
   String get settingsTheme => 'Theme';
 
   @override

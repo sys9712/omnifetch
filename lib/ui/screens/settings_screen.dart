@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
+import 'package:omnifetch/state/settings_controller.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -117,6 +118,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     } finally {
       if (mounted) setState(() => _checkingAppUpdate = false);
     }
+  }
+
+  DropdownMenuItem<GuiStyle> _styleMenuItem(
+    GuiStyle style,
+    String label,
+    Color dotColor,
+  ) {
+    return DropdownMenuItem<GuiStyle>(
+      value: style,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(label, overflow: TextOverflow.ellipsis),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -425,6 +453,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     title: l10n.settingsAppearance,
                     icon: Icons.palette_outlined,
                     children: [
+                      _ResponsiveDropdownTile<GuiStyle>(
+                        isCompact: isCompact,
+                        icon: Icons.style_outlined,
+                        title: l10n.settingsGuiStyle,
+                        value: settings.guiStyle,
+                        items: [
+                          _styleMenuItem(
+                            GuiStyle.proBlue,
+                            l10n.styleProBlue,
+                            const Color(0xFF2563EB),
+                          ),
+                          _styleMenuItem(
+                            GuiStyle.emerald,
+                            l10n.styleEmerald,
+                            const Color(0xFF059669),
+                          ),
+                          _styleMenuItem(
+                            GuiStyle.amberStudio,
+                            l10n.styleAmberStudio,
+                            const Color(0xFFD97706),
+                          ),
+                          _styleMenuItem(
+                            GuiStyle.auroraViolet,
+                            l10n.styleAuroraViolet,
+                            const Color(0xFF7C3AED),
+                          ),
+                          _styleMenuItem(
+                            GuiStyle.monochrome,
+                            l10n.styleMonochrome,
+                            const Color(0xFF475569),
+                          ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) controller.setGuiStyle(v);
+                        },
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
                       _ResponsiveDropdownTile<ThemeMode>(
                         isCompact: isCompact,
                         icon: Icons.dark_mode_outlined,
@@ -469,6 +534,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           ),
                         ],
                         onChanged: (v) => controller.setLocaleCode(v),
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      SwitchListTile(
+                        secondary: const Icon(Icons.notifications_outlined),
+                        title: Text(l10n.settingsNotifications),
+                        value: settings.enableNotifications,
+                        onChanged: controller.setEnableNotifications,
                       ),
                     ],
                   ),

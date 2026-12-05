@@ -5,6 +5,7 @@ import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/engine/engine_factory.dart';
 import 'package:omnifetch/state/app_update_service.dart';
 import 'package:omnifetch/state/download_queue_controller.dart';
+import 'package:omnifetch/state/notification_service.dart';
 import 'package:omnifetch/state/settings_controller.dart';
 import 'package:omnifetch/state/share_intent_service.dart';
 
@@ -18,6 +19,10 @@ final downloaderEngineProvider = Provider<DownloaderEngine>((ref) {
   return createPlatformEngine();
 });
 
+final notificationServiceProvider = Provider<SystemNotificationService>((ref) {
+  return SystemNotificationService();
+});
+
 final settingsProvider =
     StateNotifierProvider<SettingsController, AppSettings>((ref) {
   return SettingsController(ref.watch(appDatabaseProvider));
@@ -28,6 +33,9 @@ final downloadQueueProvider =
   final controller = DownloadQueueController(
     engine: ref.watch(downloaderEngineProvider),
     database: ref.watch(appDatabaseProvider),
+    notificationService: ref.watch(notificationServiceProvider),
+    notificationsEnabledProvider: () =>
+        ref.read(settingsProvider).enableNotifications,
     maxConcurrentProvider: () => ref.read(settingsProvider).maxConcurrentDownloads,
   );
   ref.listen<int>(

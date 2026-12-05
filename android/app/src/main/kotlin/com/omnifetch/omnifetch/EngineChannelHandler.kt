@@ -170,7 +170,39 @@ class EngineChannelHandler(
                 }
             }
 
+            "showNotification" -> {
+                val title = call.argument<String>("title") ?: "萬象流影"
+                val body = call.argument<String>("body") ?: ""
+                showStatusNotification(title, body)
+                result.success(null)
+            }
+
             else -> result.notImplemented()
+        }
+    }
+
+    private fun showStatusNotification(title: String, body: String) {
+        try {
+            val channelId = "omnifetch_alerts"
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE)
+                as android.app.NotificationManager
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                val channel = android.app.NotificationChannel(
+                    channelId,
+                    "萬象流影 通知",
+                    android.app.NotificationManager.IMPORTANCE_DEFAULT
+                )
+                manager.createNotificationChannel(channel)
+            }
+            val notification = androidx.core.app.NotificationCompat.Builder(context, channelId)
+                .setContentTitle(title)
+                .setContentText(body)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setAutoCancel(true)
+                .build()
+            manager.notify((System.currentTimeMillis() % 100000).toInt(), notification)
+        } catch (e: Throwable) {
+            Log.w("OmniFetchEngine", "showNotification failed", e)
         }
     }
 

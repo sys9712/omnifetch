@@ -15,6 +15,7 @@ Name[zh_CN]=萬象流影
 Comment=Cross-platform video & audio downloader
 Comment[zh_TW]=跨平台影音下載工具
 Exec="$APP_DIR/omnifetch"
+Icon=$APP_DIR/app_icon.png
 Terminal=false
 Categories=AudioVideo;Network;Utility;
 StartupWMClass=omnifetch

@@ -239,15 +239,26 @@ class _HomeShellState extends ConsumerState<HomeShell>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        isChecking
-                            ? Icons.downloading_rounded
-                            : Icons.warning_amber_rounded,
-                        size: 56,
-                        color: isChecking
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.error,
-                      ),
+                      if (isChecking)
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.asset(
+                            'assets/app_icon.png',
+                            width: 64,
+                            height: 64,
+                            errorBuilder: (_, _, _) => Icon(
+                              Icons.downloading_rounded,
+                              size: 56,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                        )
+                      else
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          size: 56,
+                          color: theme.colorScheme.error,
+                        ),
                       const SizedBox(height: 16),
                       Text(
                         l10n.appTitle,
@@ -423,12 +434,20 @@ class _HomeShellState extends ConsumerState<HomeShell>
                 padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
                 child: Column(
                   children: [
-                    Icon(
-                      Icons.downloading_rounded,
-                      size: 32,
-                      color: Theme.of(context).colorScheme.primary,
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.asset(
+                        'assets/app_icon.png',
+                        width: 38,
+                        height: 38,
+                        errorBuilder: (_, _, _) => Icon(
+                          Icons.downloading_rounded,
+                          size: 32,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 4),
+                    const SizedBox(height: 6),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(

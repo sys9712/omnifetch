@@ -669,6 +669,48 @@ abstract class AppLocalizations {
   /// **'Appearance & Language'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsGuiStyle.
+  ///
+  /// In en, this message translates to:
+  /// **'GUI Style'**
+  String get settingsGuiStyle;
+
+  /// No description provided for @styleProBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro Slate Blue'**
+  String get styleProBlue;
+
+  /// No description provided for @styleEmerald.
+  ///
+  /// In en, this message translates to:
+  /// **'Emerald Minimal'**
+  String get styleEmerald;
+
+  /// No description provided for @styleAmberStudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Amber Studio'**
+  String get styleAmberStudio;
+
+  /// No description provided for @styleAuroraViolet.
+  ///
+  /// In en, this message translates to:
+  /// **'Aurora Violet'**
+  String get styleAuroraViolet;
+
+  /// No description provided for @styleMonochrome.
+  ///
+  /// In en, this message translates to:
+  /// **'Pure Monochrome'**
+  String get styleMonochrome;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'System Notifications (Done / Failed)'**
+  String get settingsNotifications;
+
   /// No description provided for @settingsTheme.
   ///
   /// In en, this message translates to:

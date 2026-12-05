@@ -7,6 +7,7 @@ import 'package:omnifetch/data/error_mapper.dart';
 import 'package:omnifetch/data/models/download_task.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
+import 'package:omnifetch/state/notification_service.dart';
 import 'package:uuid/uuid.dart';
 
 /// Manages the multi-task download queue, concurrency limit, pause/resume,
@@ -15,18 +16,26 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
   DownloadQueueController({
     required DownloaderEngine engine,
     required AppDatabase database,
+    SystemNotificationService? notificationService,
+    bool Function()? notificationsEnabledProvider,
     int Function()? maxConcurrentProvider,
   })  : _downloaderEngine = engine,
         _db = database,
+        _notifications = notificationService,
+        _notificationsEnabledProvider =
+            notificationsEnabledProvider ?? _defaultNotificationsEnabled,
         _maxConcurrentProvider = maxConcurrentProvider ?? _defaultMaxConcurrent,
         super(const []) {
     loadFromDatabase();
   }
 
   static int _defaultMaxConcurrent() => 2;
+  static bool _defaultNotificationsEnabled() => false;
 
   final DownloaderEngine _downloaderEngine;
   final AppDatabase _db;
+  final SystemNotificationService? _notifications;
+  final bool Function() _notificationsEnabledProvider;
   final int Function() _maxConcurrentProvider;
   final _uuid = const Uuid();
   final Map<String, StreamSubscription<DownloadProgressEvent>> _subscriptions = {};
@@ -306,6 +315,9 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
           ),
         );
         _subscriptions.remove(event.taskId);
+        if (_notificationsEnabledProvider()) {
+          unawaited(_notifications?.notifyCompleted(current.title));
+        }
         _scheduleNext();
         break;
       case DownloadEventType.canceled:
@@ -330,6 +342,9 @@ class DownloadQueueController extends StateNotifier<List<DownloadTask>> {
           ),
         );
         _subscriptions.remove(event.taskId);
+        if (_notificationsEnabledProvider()) {
+          unawaited(_notifications?.notifyFailed(current.title));
+        }
         _scheduleNext();
         break;
     }

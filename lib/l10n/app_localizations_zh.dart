@@ -303,6 +303,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearance => '外觀與語言';
 
   @override
+  String get settingsGuiStyle => '介面風格';
+
+  @override
+  String get styleProBlue => '專業深藍';
+
+  @override
+  String get styleEmerald => '翡翠極簡';
+
+  @override
+  String get styleAmberStudio => '暖金工坊';
+
+  @override
+  String get styleAuroraViolet => '極光紫韻';
+
+  @override
+  String get styleMonochrome => '極簡純粹（單色）';
+
+  @override
+  String get settingsNotifications => '系統通知（下載完成／失敗）';
+
+  @override
   String get settingsTheme => '主題外觀';
 
   @override
@@ -702,6 +723,27 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get settingsAppearance => '外觀與語言';
+
+  @override
+  String get settingsGuiStyle => '介面風格';
+
+  @override
+  String get styleProBlue => '專業深藍';
+
+  @override
+  String get styleEmerald => '翡翠極簡';
+
+  @override
+  String get styleAmberStudio => '暖金工坊';
+
+  @override
+  String get styleAuroraViolet => '極光紫韻';
+
+  @override
+  String get styleMonochrome => '極簡純粹（單色）';
+
+  @override
+  String get settingsNotifications => '系統通知（下載完成／失敗）';
 
   @override
   String get settingsTheme => '主題外觀';
