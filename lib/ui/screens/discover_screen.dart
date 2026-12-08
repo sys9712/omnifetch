@@ -6,6 +6,7 @@ import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 import 'package:omnifetch/ui/widgets/stream_table.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -308,16 +309,16 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final tpl = _filenameTemplate ?? settings.filenameTemplate;
 
     return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       child: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1120),
+          constraints: const BoxConstraints(maxWidth: AppMaxWidths.workspace),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _buildInputCard(context, l10n, theme, container, audioFmt),
               if (_errorCode != null) ...[
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpacing.md),
                 Card(
                   color: theme.colorScheme.errorContainer,
                   child: Padding(
@@ -328,7 +329,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                           Icons.error_outline,
                           color: theme.colorScheme.onErrorContainer,
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Text(
                             ErrorMapper.localizedMessage(
@@ -347,7 +348,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                 ),
               ],
               if (!_isBatchMode && _mediaInfo != null) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: AppSpacing.lg),
                 _buildMediaResultWorkspace(
                   context,
                   l10n,
@@ -373,12 +374,6 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
   ) {
     final batchUrls = _isBatchMode ? _extractBatchUrls() : const <String>[];
     return Card(
-      elevation: 0,
-      color: theme.colorScheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -512,14 +507,10 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     FilenameTemplate tpl,
   ) {
     final theme = Theme.of(context);
-    final isWide = MediaQuery.sizeOf(context).width >= 900;
+    final isWide =
+        MediaQuery.sizeOf(context).width >= AppBreakpoints.twoColumnWorkspace;
 
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(

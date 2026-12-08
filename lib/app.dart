@@ -4,6 +4,7 @@ import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/state/settings_controller.dart';
 import 'package:omnifetch/ui/screens/home_shell.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 
 class OmniFetchApp extends ConsumerWidget {
   const OmniFetchApp({super.key});
@@ -25,9 +26,10 @@ class OmniFetchApp extends ConsumerWidget {
 
   static ThemeData buildTheme(GuiStyle style, Brightness brightness) {
     final seed = seedColorFor(style);
+    final isDark = brightness == Brightness.dark;
     final ColorScheme scheme;
     if (style == GuiStyle.monochrome) {
-      scheme = brightness == Brightness.dark
+      scheme = isDark
           ? const ColorScheme.dark(
               primary: Color(0xFFE2E8F0),
               onPrimary: Color(0xFF0F172A),
@@ -63,9 +65,20 @@ class OmniFetchApp extends ConsumerWidget {
       useMaterial3: true,
       colorScheme: scheme,
       visualDensity: density,
+      extensions: [
+        OmniSemanticColors(
+          cardRadius: radius,
+          terminalBg: const Color(0xFF0F172A),
+          terminalFg: const Color(0xFF94A3B8),
+          isDark: isDark,
+        ),
+      ],
       cardTheme: CardThemeData(
+        elevation: 0,
+        color: scheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(

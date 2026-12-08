@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 
 /// Colored compact badge for video/audio codecs (H.264, VP9, AV1, Opus, AAC).
 class CodecBadge extends StatelessWidget {
@@ -10,39 +11,8 @@ class CodecBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final Color bg;
-    final Color fg;
-
-    switch (codec.toUpperCase()) {
-      case 'H.264':
-        bg = isDark ? const Color(0xFF1E3A5F) : const Color(0xFFDBEAFE);
-        fg = isDark ? const Color(0xFF93C5FD) : const Color(0xFF1D4ED8);
-        break;
-      case 'VP9':
-        bg = isDark ? const Color(0xFF3B1F5E) : const Color(0xFFEDE9FE);
-        fg = isDark ? const Color(0xFFC4B5FD) : const Color(0xFF6D28D9);
-        break;
-      case 'AV1':
-        bg = isDark ? const Color(0xFF14422B) : const Color(0xFFDCFCE7);
-        fg = isDark ? const Color(0xFF86EFAC) : const Color(0xFF15803D);
-        break;
-      case 'HEVC':
-        bg = isDark ? const Color(0xFF4A2511) : const Color(0xFFFFEDD5);
-        fg = isDark ? const Color(0xFFFDBA74) : const Color(0xFFC2410C);
-        break;
-      case 'OPUS':
-        bg = isDark ? const Color(0xFF134E4A) : const Color(0xFFCCFBF1);
-        fg = isDark ? const Color(0xFF5EEAD4) : const Color(0xFF0F766E);
-        break;
-      case 'AAC':
-        bg = isDark ? const Color(0xFF4C2B08) : const Color(0xFFFEF3C7);
-        fg = isDark ? const Color(0xFFFCD34D) : const Color(0xFFB45309);
-        break;
-      default:
-        bg = Theme.of(context).colorScheme.surfaceContainerHighest;
-        fg = Theme.of(context).colorScheme.onSurfaceVariant;
-    }
+    final scheme = Theme.of(context).colorScheme;
+    final (bg, fg) = OmniSemanticColors.of(context).codecColors(codec, scheme);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -64,7 +34,7 @@ class CodecBadge extends StatelessWidget {
 }
 
 /// Adaptive Pro stream picker:
-/// - Desktop (width >= 600 inside panel): dense aligned table with fixed columns
+/// - Desktop (width >= AppBreakpoints.streamTable): dense aligned table
 /// - Mobile (narrow): compact 2-line info cards with zero horizontal scrolling
 class StreamTable extends StatelessWidget {
   const StreamTable({
@@ -91,7 +61,7 @@ class StreamTable extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final useTable = constraints.maxWidth >= 500;
+        final useTable = constraints.maxWidth >= AppBreakpoints.streamTable;
         if (useTable) {
           return _buildDesktopTable(context, l10n, theme);
         }

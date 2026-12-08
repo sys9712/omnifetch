@@ -1,10 +1,12 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:omnifetch/app.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/state/settings_controller.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -161,13 +163,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final isCompact = constraints.maxWidth < 560;
+        final isCompact = constraints.maxWidth < AppBreakpoints.compactSettings;
 
         return SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          padding: const EdgeInsets.all(AppSpacing.lg),
           child: Center(
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 760),
+              constraints: const BoxConstraints(maxWidth: AppMaxWidths.settings),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -462,27 +464,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           _styleMenuItem(
                             GuiStyle.proBlue,
                             l10n.styleProBlue,
-                            const Color(0xFF2563EB),
+                            OmniFetchApp.seedColorFor(GuiStyle.proBlue),
                           ),
                           _styleMenuItem(
                             GuiStyle.emerald,
                             l10n.styleEmerald,
-                            const Color(0xFF059669),
+                            OmniFetchApp.seedColorFor(GuiStyle.emerald),
                           ),
                           _styleMenuItem(
                             GuiStyle.amberStudio,
                             l10n.styleAmberStudio,
-                            const Color(0xFFD97706),
+                            OmniFetchApp.seedColorFor(GuiStyle.amberStudio),
                           ),
                           _styleMenuItem(
                             GuiStyle.auroraViolet,
                             l10n.styleAuroraViolet,
-                            const Color(0xFF7C3AED),
+                            OmniFetchApp.seedColorFor(GuiStyle.auroraViolet),
                           ),
                           _styleMenuItem(
                             GuiStyle.monochrome,
                             l10n.styleMonochrome,
-                            const Color(0xFF475569),
+                            OmniFetchApp.seedColorFor(GuiStyle.monochrome),
                           ),
                         ],
                         onChanged: (v) {
@@ -653,13 +655,7 @@ class _SettingsSectionCard extends StatelessWidget {
           ),
         ),
         Card(
-          elevation: 0,
           margin: EdgeInsets.zero,
-          color: theme.colorScheme.surfaceContainerLow,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-            side: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,

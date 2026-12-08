@@ -2,7 +2,7 @@
 
 **萬象流影（OmniFetch）** 是一款**開源（GNU GPLv3）、全本機執行、免伺服器**的跨平台影音下載應用程式，支援 **Windows、macOS、Linux** 桌面端與 **Android** 原生 App。底層整合 `yt-dlp` 與靜態編譯版 `FFmpeg` / `FFprobe`，支援超過 1,000 個影音平台（YouTube、Bilibili、TikTok、Instagram、X / Twitter、Twitch、SoundCloud、Vimeo 等）。
 
-> 完整圖文操作教學與進階技巧請參閱 **[詳細使用說明書（docs/USER_GUIDE.md）](docs/USER_GUIDE.md)**。
+> 完整圖文操作教學請參閱 **[詳細使用說明書（docs/USER_GUIDE.md）](docs/USER_GUIDE.md)**，視覺與元件設計規範請參閱 **[Design System（docs/DESIGN_SYSTEM.md）](docs/DESIGN_SYSTEM.md)**。
 
 ---
 

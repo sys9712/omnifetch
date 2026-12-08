@@ -10,6 +10,7 @@ import 'package:omnifetch/ui/screens/discover_screen.dart';
 import 'package:omnifetch/ui/screens/history_screen.dart';
 import 'package:omnifetch/ui/screens/queue_screen.dart';
 import 'package:omnifetch/ui/screens/settings_screen.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 
 enum _EngineGateState { checking, ready, failed }
 
@@ -222,12 +223,12 @@ class _HomeShellState extends ConsumerState<HomeShell>
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 440),
+              constraints: const BoxConstraints(maxWidth: AppMaxWidths.gateCard),
               child: Card(
-                elevation: 0,
-                color: theme.colorScheme.surfaceContainerLow,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(
+                    OmniSemanticColors.of(context).cardRadius,
+                  ),
                   side: BorderSide(
                     color: isChecking
                         ? theme.colorScheme.outlineVariant
@@ -343,7 +344,8 @@ class _HomeShellState extends ConsumerState<HomeShell>
 
     final tasks = ref.watch(downloadQueueProvider);
     final activeCount = tasks.where((t) => t.isActive).length;
-    final isWide = MediaQuery.sizeOf(context).width >= 720;
+    final isWide =
+        MediaQuery.sizeOf(context).width >= AppBreakpoints.navigationRail;
 
     final screens = [
       DiscoverScreen(

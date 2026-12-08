@@ -5,6 +5,7 @@ import 'package:omnifetch/data/models/download_task.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
+import 'package:omnifetch/ui/theme/app_tokens.dart';
 
 class QueueScreen extends ConsumerWidget {
   const QueueScreen({super.key});
@@ -116,11 +117,6 @@ class _QueueTaskCardState extends ConsumerState<_QueueTaskCard> {
     ].where((s) => s.isNotEmpty).join(' · ');
 
     return Card(
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: theme.colorScheme.outlineVariant),
-      ),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -250,26 +246,31 @@ class _QueueTaskCardState extends ConsumerState<_QueueTaskCard> {
             ),
             if (_showLogs) ...[
               const SizedBox(height: 6),
-              Container(
-                width: double.infinity,
-                constraints: const BoxConstraints(maxHeight: 160),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF0F172A),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: SingleChildScrollView(
-                  reverse: true,
-                  child: SelectableText(
-                    task.logs.isEmpty ? l10n.noLogsYet : task.logs.join('\n'),
-                    style: const TextStyle(
-                      color: Color(0xFF94A3B8),
-                      fontFamily: 'monospace',
-                      fontSize: 11,
-                      height: 1.35,
+              Builder(
+                builder: (context) {
+                  final semantic = OmniSemanticColors.of(context);
+                  return Container(
+                    width: double.infinity,
+                    constraints: const BoxConstraints(maxHeight: 160),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: semantic.terminalBg,
+                      borderRadius: BorderRadius.circular(8),
                     ),
-                  ),
-                ),
+                    child: SingleChildScrollView(
+                      reverse: true,
+                      child: SelectableText(
+                        task.logs.isEmpty ? l10n.noLogsYet : task.logs.join('\n'),
+                        style: TextStyle(
+                          color: semantic.terminalFg,
+                          fontFamily: 'monospace',
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
             if (task.status == DownloadTaskStatus.failed && task.errorCode != null) ...[
