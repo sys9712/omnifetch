@@ -89,10 +89,16 @@ class StreamTable extends StatelessWidget {
       fontWeight: FontWeight.w600,
     );
 
+    final semantic = OmniSemanticColors.of(context);
     return Container(
       decoration: BoxDecoration(
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-        borderRadius: BorderRadius.circular(10),
+        color: semantic.cardSurface,
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: semantic.isDark ? 0.45 : 0.60),
+        ),
+        borderRadius: BorderRadius.circular(semantic.cardRadius),
+        boxShadow: semantic.diffusedShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(

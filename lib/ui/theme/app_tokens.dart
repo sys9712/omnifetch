@@ -31,19 +31,45 @@ abstract final class AppMaxWidths {
   static const double workspace = 1120;
 }
 
-/// Semantic color and geometry tokens attached via [ThemeExtension].
+/// Semantic color, ambient wash, and diffused shadow tokens via [ThemeExtension].
 class OmniSemanticColors extends ThemeExtension<OmniSemanticColors> {
   const OmniSemanticColors({
     required this.cardRadius,
     required this.terminalBg,
     required this.terminalFg,
+    required this.ambientBase,
+    required this.ambientGlowPrimary,
+    required this.ambientGlowSecondary,
+    required this.cardSurface,
+    required this.ambientShadowColor,
     required this.isDark,
   });
 
   final double cardRadius;
   final Color terminalBg;
   final Color terminalFg;
+  final Color ambientBase;
+  final Color ambientGlowPrimary;
+  final Color ambientGlowSecondary;
+  final Color cardSurface;
+  final Color ambientShadowColor;
   final bool isDark;
+
+  /// Soft, wide diffused ambient shadow for floating studio surfaces.
+  List<BoxShadow> get diffusedShadow => [
+        BoxShadow(
+          color: ambientShadowColor.withValues(alpha: isDark ? 0.34 : 0.11),
+          blurRadius: 24,
+          spreadRadius: -4,
+          offset: const Offset(0, 10),
+        ),
+        BoxShadow(
+          color: ambientGlowPrimary.withValues(alpha: isDark ? 0.10 : 0.06),
+          blurRadius: 16,
+          spreadRadius: -2,
+          offset: const Offset(0, 2),
+        ),
+      ];
 
   static OmniSemanticColors of(BuildContext context) {
     final ext = Theme.of(context).extension<OmniSemanticColors>();
@@ -53,6 +79,13 @@ class OmniSemanticColors extends ThemeExtension<OmniSemanticColors> {
       cardRadius: 10,
       terminalBg: const Color(0xFF0F172A),
       terminalFg: const Color(0xFF94A3B8),
+      ambientBase: dark ? const Color(0xFF0C111B) : const Color(0xFFF6F8FC),
+      ambientGlowPrimary: const Color(0xFF2563EB),
+      ambientGlowSecondary: const Color(0xFFD4B483),
+      cardSurface: dark
+          ? const Color(0xFF141B29).withValues(alpha: 0.88)
+          : Colors.white.withValues(alpha: 0.88),
+      ambientShadowColor: dark ? Colors.black : const Color(0xFF1E3A5F),
       isDark: dark,
     );
   }
@@ -94,12 +127,22 @@ class OmniSemanticColors extends ThemeExtension<OmniSemanticColors> {
     double? cardRadius,
     Color? terminalBg,
     Color? terminalFg,
+    Color? ambientBase,
+    Color? ambientGlowPrimary,
+    Color? ambientGlowSecondary,
+    Color? cardSurface,
+    Color? ambientShadowColor,
     bool? isDark,
   }) {
     return OmniSemanticColors(
       cardRadius: cardRadius ?? this.cardRadius,
       terminalBg: terminalBg ?? this.terminalBg,
       terminalFg: terminalFg ?? this.terminalFg,
+      ambientBase: ambientBase ?? this.ambientBase,
+      ambientGlowPrimary: ambientGlowPrimary ?? this.ambientGlowPrimary,
+      ambientGlowSecondary: ambientGlowSecondary ?? this.ambientGlowSecondary,
+      cardSurface: cardSurface ?? this.cardSurface,
+      ambientShadowColor: ambientShadowColor ?? this.ambientShadowColor,
       isDark: isDark ?? this.isDark,
     );
   }
@@ -111,6 +154,17 @@ class OmniSemanticColors extends ThemeExtension<OmniSemanticColors> {
       cardRadius: cardRadius + (other.cardRadius - cardRadius) * t,
       terminalBg: Color.lerp(terminalBg, other.terminalBg, t) ?? terminalBg,
       terminalFg: Color.lerp(terminalFg, other.terminalFg, t) ?? terminalFg,
+      ambientBase: Color.lerp(ambientBase, other.ambientBase, t) ?? ambientBase,
+      ambientGlowPrimary:
+          Color.lerp(ambientGlowPrimary, other.ambientGlowPrimary, t) ??
+              ambientGlowPrimary,
+      ambientGlowSecondary:
+          Color.lerp(ambientGlowSecondary, other.ambientGlowSecondary, t) ??
+              ambientGlowSecondary,
+      cardSurface: Color.lerp(cardSurface, other.cardSurface, t) ?? cardSurface,
+      ambientShadowColor:
+          Color.lerp(ambientShadowColor, other.ambientShadowColor, t) ??
+              ambientShadowColor,
       isDark: t < 0.5 ? isDark : other.isDark,
     );
   }

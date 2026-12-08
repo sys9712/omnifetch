@@ -907,12 +907,17 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     FilenameTemplate tpl,
     ThemeData theme,
   ) {
+    final semantic = OmniSemanticColors.of(context);
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        color: semantic.cardSurface,
+        borderRadius: BorderRadius.circular(semantic.cardRadius),
+        border: Border.all(
+          color: theme.colorScheme.outlineVariant
+              .withValues(alpha: semantic.isDark ? 0.45 : 0.60),
+        ),
+        boxShadow: semantic.diffusedShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

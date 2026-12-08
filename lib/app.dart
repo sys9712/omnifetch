@@ -24,8 +24,24 @@ class OmniFetchApp extends ConsumerWidget {
     }
   }
 
+  static Color _secondaryWashFor(GuiStyle style) {
+    switch (style) {
+      case GuiStyle.proBlue:
+        return const Color(0xFFD4B483); // Warm champagne gold accent
+      case GuiStyle.emerald:
+        return const Color(0xFF38BDF8); // Soft ice-cyan mist
+      case GuiStyle.amberStudio:
+        return const Color(0xFFF472B6); // Warm rose-amber glow
+      case GuiStyle.auroraViolet:
+        return const Color(0xFF2DD4BF); // Aurora teal mist
+      case GuiStyle.monochrome:
+        return const Color(0xFF94A3B8); // Cool silver mist
+    }
+  }
+
   static ThemeData buildTheme(GuiStyle style, Brightness brightness) {
     final seed = seedColorFor(style);
+    final secondaryWash = _secondaryWashFor(style);
     final isDark = brightness == Brightness.dark;
     final ColorScheme scheme;
     if (style == GuiStyle.monochrome) {
@@ -50,44 +66,87 @@ class OmniFetchApp extends ConsumerWidget {
     }
 
     final radius = switch (style) {
-      GuiStyle.proBlue => 10.0,
+      GuiStyle.proBlue => 12.0,
       GuiStyle.emerald => 16.0,
       GuiStyle.amberStudio => 12.0,
       GuiStyle.auroraViolet => 14.0,
-      GuiStyle.monochrome => 6.0,
+      GuiStyle.monochrome => 8.0,
     };
 
     final density = style == GuiStyle.proBlue || style == GuiStyle.monochrome
         ? VisualDensity.compact
         : VisualDensity.standard;
 
+    final ambientBase = isDark
+        ? Color.alphaBlend(seed.withValues(alpha: 0.04), const Color(0xFF0B0F18))
+        : Color.alphaBlend(seed.withValues(alpha: 0.025), const Color(0xFFF7F9FC));
+
+    final cardSurface = isDark
+        ? Color.alphaBlend(
+            scheme.surfaceContainerLow.withValues(alpha: 0.86),
+            const Color(0xFF111827).withValues(alpha: 0.82),
+          )
+        : Colors.white.withValues(alpha: 0.86);
+
+    final ambientShadowColor = isDark
+        ? Colors.black
+        : Color.alphaBlend(seed.withValues(alpha: 0.35), const Color(0xFF0F172A));
+
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       visualDensity: density,
+      scaffoldBackgroundColor: ambientBase,
       extensions: [
         OmniSemanticColors(
           cardRadius: radius,
           terminalBg: const Color(0xFF0F172A),
           terminalFg: const Color(0xFF94A3B8),
+          ambientBase: ambientBase,
+          ambientGlowPrimary: seed,
+          ambientGlowSecondary: secondaryWash,
+          cardSurface: cardSurface,
+          ambientShadowColor: ambientShadowColor,
           isDark: isDark,
         ),
       ],
       cardTheme: CardThemeData(
-        elevation: 0,
-        color: scheme.surfaceContainerLow,
+        elevation: isDark ? 8 : 5,
+        shadowColor: ambientShadowColor.withValues(alpha: isDark ? 0.45 : 0.14),
+        surfaceTintColor: Colors.transparent,
+        color: cardSurface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(radius),
-          side: BorderSide(color: scheme.outlineVariant),
+          side: BorderSide(
+            color: scheme.outlineVariant.withValues(alpha: isDark ? 0.45 : 0.60),
+          ),
         ),
       ),
+      appBarTheme: const AppBarTheme(
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: cardSurface.withValues(alpha: isDark ? 0.55 : 0.65),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: cardSurface.withValues(alpha: isDark ? 0.85 : 0.90),
+        surfaceTintColor: Colors.transparent,
+      ),
       inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark
+            ? Colors.white.withValues(alpha: 0.03)
+            : Colors.white.withValues(alpha: 0.72),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(radius * 0.8),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          elevation: 2,
+          shadowColor: seed.withValues(alpha: isDark ? 0.40 : 0.28),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(radius * 0.8),
           ),

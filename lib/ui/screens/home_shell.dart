@@ -11,6 +11,7 @@ import 'package:omnifetch/ui/screens/history_screen.dart';
 import 'package:omnifetch/ui/screens/queue_screen.dart';
 import 'package:omnifetch/ui/screens/settings_screen.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
+import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
 
 enum _EngineGateState { checking, ready, failed }
 
@@ -217,8 +218,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
     final theme = Theme.of(context);
     final isChecking = _gateState == _EngineGateState.checking;
 
-    return Scaffold(
-      body: SafeArea(
+    return OmniAmbientBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
@@ -331,6 +334,7 @@ class _HomeShellState extends ConsumerState<HomeShell>
           ),
         ),
       ),
+      ),
     );
   }
 
@@ -424,120 +428,126 @@ class _HomeShellState extends ConsumerState<HomeShell>
     );
 
     if (isWide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              minWidth: 88,
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-              labelType: NavigationRailLabelType.all,
-              leading: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
-                child: Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        'assets/app_icon.png',
-                        width: 38,
-                        height: 38,
-                        errorBuilder: (_, _, _) => Icon(
-                          Icons.downloading_rounded,
-                          size: 32,
-                          color: Theme.of(context).colorScheme.primary,
+      return OmniAmbientBackdrop(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Row(
+            children: [
+              NavigationRail(
+                minWidth: 88,
+                selectedIndex: _selectedIndex,
+                onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+                labelType: NavigationRailLabelType.all,
+                leading: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.asset(
+                          'assets/app_icon.png',
+                          width: 38,
+                          height: 38,
+                          errorBuilder: (_, _, _) => Icon(
+                            Icons.downloading_rounded,
+                            size: 32,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        l10n.appTitle,
-                        style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
+                      const SizedBox(height: 6),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          l10n.appTitle,
+                          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
+                        ),
                       ),
+                    ],
+                  ),
+                ),
+                destinations: [
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.download_outlined),
+                    selectedIcon: const Icon(Icons.download),
+                    label: Text(l10n.navDiscover),
+                  ),
+                  NavigationRailDestination(
+                    icon: Badge(
+                      isLabelVisible: activeCount > 0,
+                      label: Text('$activeCount'),
+                      child: const Icon(Icons.queue_outlined),
                     ),
-                  ],
-                ),
+                    selectedIcon: Badge(
+                      isLabelVisible: activeCount > 0,
+                      label: Text('$activeCount'),
+                      child: const Icon(Icons.queue),
+                    ),
+                    label: Text(l10n.navQueue),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.history_outlined),
+                    selectedIcon: const Icon(Icons.history),
+                    label: Text(l10n.navHistory),
+                  ),
+                  NavigationRailDestination(
+                    icon: const Icon(Icons.settings_outlined),
+                    selectedIcon: const Icon(Icons.settings),
+                    label: Text(l10n.navSettings),
+                  ),
+                ],
               ),
-              destinations: [
-                NavigationRailDestination(
-                  icon: const Icon(Icons.download_outlined),
-                  selectedIcon: const Icon(Icons.download),
-                  label: Text(l10n.navDiscover),
-                ),
-                NavigationRailDestination(
-                  icon: Badge(
-                    isLabelVisible: activeCount > 0,
-                    label: Text('$activeCount'),
-                    child: const Icon(Icons.queue_outlined),
-                  ),
-                  selectedIcon: Badge(
-                    isLabelVisible: activeCount > 0,
-                    label: Text('$activeCount'),
-                    child: const Icon(Icons.queue),
-                  ),
-                  label: Text(l10n.navQueue),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.history_outlined),
-                  selectedIcon: const Icon(Icons.history),
-                  label: Text(l10n.navHistory),
-                ),
-                NavigationRailDestination(
-                  icon: const Icon(Icons.settings_outlined),
-                  selectedIcon: const Icon(Icons.settings),
-                  label: Text(l10n.navSettings),
-                ),
-              ],
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: body),
-          ],
+              const VerticalDivider(width: 1),
+              Expanded(child: body),
+            ],
+          ),
         ),
       );
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.appTitle),
-      ),
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (i) => setState(() => _selectedIndex = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.download_outlined),
-            selectedIcon: const Icon(Icons.download),
-            label: l10n.navDiscover,
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: activeCount > 0,
-              label: Text('$activeCount'),
-              child: const Icon(Icons.queue_outlined),
+    return OmniAmbientBackdrop(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppBar(
+          title: Text(l10n.appTitle),
+        ),
+        body: body,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (i) => setState(() => _selectedIndex = i),
+          destinations: [
+            NavigationDestination(
+              icon: const Icon(Icons.download_outlined),
+              selectedIcon: const Icon(Icons.download),
+              label: l10n.navDiscover,
             ),
-            selectedIcon: Badge(
-              isLabelVisible: activeCount > 0,
-              label: Text('$activeCount'),
-              child: const Icon(Icons.queue),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: activeCount > 0,
+                label: Text('$activeCount'),
+                child: const Icon(Icons.queue_outlined),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: activeCount > 0,
+                label: Text('$activeCount'),
+                child: const Icon(Icons.queue),
+              ),
+              label: l10n.navQueue,
             ),
-            label: l10n.navQueue,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.history_outlined),
-            selectedIcon: const Icon(Icons.history),
-            label: l10n.navHistory,
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: l10n.navSettings,
-          ),
-        ],
+            NavigationDestination(
+              icon: const Icon(Icons.history_outlined),
+              selectedIcon: const Icon(Icons.history),
+              label: l10n.navHistory,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings_outlined),
+              selectedIcon: const Icon(Icons.settings),
+              label: l10n.navSettings,
+            ),
+          ],
+        ),
       ),
     );
   }
