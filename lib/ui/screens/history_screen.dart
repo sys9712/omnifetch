@@ -6,6 +6,7 @@ import 'package:omnifetch/data/models/download_task.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
+import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:path/path.dart' as p;
 
@@ -130,7 +131,7 @@ class _HistoryCard extends ConsumerWidget {
     final sizeLabel = formatFileSize(task.totalBytes);
     final isDesktop = !Platform.isAndroid && !Platform.isIOS;
 
-    return Card(
+    return OmniCard(
       child: ListTile(
         leading: (task.thumbnailUrl != null && task.thumbnailUrl!.isNotEmpty)
             ? ClipRRect(

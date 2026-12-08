@@ -82,15 +82,12 @@ class OmniFetchApp extends ConsumerWidget {
         : Color.alphaBlend(seed.withValues(alpha: 0.025), const Color(0xFFF7F9FC));
 
     final cardSurface = isDark
-        ? Color.alphaBlend(
-            scheme.surfaceContainerLow.withValues(alpha: 0.86),
-            const Color(0xFF111827).withValues(alpha: 0.82),
-          )
-        : Colors.white.withValues(alpha: 0.86);
+        ? const Color(0xFF141B2B).withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.80);
 
     final ambientShadowColor = isDark
         ? Colors.black
-        : Color.alphaBlend(seed.withValues(alpha: 0.35), const Color(0xFF0F172A));
+        : Color.alphaBlend(seed.withValues(alpha: 0.42), const Color(0xFF0F172A));
 
     return ThemeData(
       useMaterial3: true,

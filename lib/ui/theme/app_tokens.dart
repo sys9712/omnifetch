@@ -55,19 +55,19 @@ class OmniSemanticColors extends ThemeExtension<OmniSemanticColors> {
   final Color ambientShadowColor;
   final bool isDark;
 
-  /// Soft, wide diffused ambient shadow for floating studio surfaces.
+  /// Soft, wide diffused ambient shadow + subtle tinted halo for floating surfaces.
   List<BoxShadow> get diffusedShadow => [
         BoxShadow(
-          color: ambientShadowColor.withValues(alpha: isDark ? 0.34 : 0.11),
-          blurRadius: 24,
+          color: ambientShadowColor.withValues(alpha: isDark ? 0.52 : 0.16),
+          blurRadius: 30,
           spreadRadius: -4,
-          offset: const Offset(0, 10),
+          offset: const Offset(0, 12),
         ),
         BoxShadow(
-          color: ambientGlowPrimary.withValues(alpha: isDark ? 0.10 : 0.06),
-          blurRadius: 16,
+          color: ambientGlowPrimary.withValues(alpha: isDark ? 0.22 : 0.13),
+          blurRadius: 22,
           spreadRadius: -2,
-          offset: const Offset(0, 2),
+          offset: const Offset(0, 4),
         ),
       ];
 

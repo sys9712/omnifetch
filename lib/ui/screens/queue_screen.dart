@@ -6,6 +6,7 @@ import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
+import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
 
 class QueueScreen extends ConsumerWidget {
   const QueueScreen({super.key});
@@ -116,7 +117,7 @@ class _QueueTaskCardState extends ConsumerState<_QueueTaskCard> {
       if (task.etaText != null && task.etaText!.isNotEmpty) 'ETA ${task.etaText!}',
     ].where((s) => s.isNotEmpty).join(' · ');
 
-    return Card(
+    return OmniCard(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(

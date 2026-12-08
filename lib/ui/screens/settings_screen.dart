@@ -7,6 +7,7 @@ import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/state/settings_controller.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
+import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -654,7 +655,7 @@ class _SettingsSectionCard extends StatelessWidget {
             ],
           ),
         ),
-        Card(
+        OmniCard(
           margin: EdgeInsets.zero,
           clipBehavior: Clip.antiAlias,
           child: Column(

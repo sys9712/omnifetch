@@ -227,20 +227,10 @@ class _HomeShellState extends ConsumerState<HomeShell>
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: AppMaxWidths.gateCard),
-              child: Card(
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(
-                    OmniSemanticColors.of(context).cardRadius,
-                  ),
-                  side: BorderSide(
-                    color: isChecking
-                        ? theme.colorScheme.outlineVariant
-                        : theme.colorScheme.error,
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
+              child: OmniCard(
+                borderColor: isChecking ? null : theme.colorScheme.error,
+                padding: const EdgeInsets.all(28),
+                child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (isChecking)
@@ -333,7 +323,6 @@ class _HomeShellState extends ConsumerState<HomeShell>
             ),
           ),
         ),
-      ),
       ),
     );
   }

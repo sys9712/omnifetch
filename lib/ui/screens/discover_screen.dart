@@ -7,6 +7,7 @@ import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
+import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
 import 'package:omnifetch/ui/widgets/stream_table.dart';
 
 class DiscoverScreen extends ConsumerStatefulWidget {
@@ -373,7 +374,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     AudioFormat audioFmt,
   ) {
     final batchUrls = _isBatchMode ? _extractBatchUrls() : const <String>[];
-    return Card(
+    return OmniCard(
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
@@ -510,7 +511,7 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
     final isWide =
         MediaQuery.sizeOf(context).width >= AppBreakpoints.twoColumnWorkspace;
 
-    return Card(
+    return OmniCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
