@@ -33,7 +33,25 @@ static void my_application_activate(GApplication* application) {
   // gtk_header_bar_set_show_close_button(header_bar, TRUE);
   // gtk_window_set_titlebar(window, GTK_WIDGET(header_bar));
 
-  gtk_window_set_title(window, "omnifetch");
+  gtk_window_set_title(window, "萬象流影");
+
+  // Set GTK window & taskbar icon from bundled app_icon.png or flutter_assets.
+  g_autofree gchar* exe_path = g_file_read_link("/proc/self/exe", nullptr);
+  if (exe_path != nullptr) {
+    g_autofree gchar* exe_dir = g_path_get_dirname(exe_path);
+    g_autofree gchar* icon_primary =
+        g_build_filename(exe_dir, "app_icon.png", nullptr);
+    g_autofree gchar* icon_fallback = g_build_filename(
+        exe_dir, "data", "flutter_assets", "assets", "app_icon.png", nullptr);
+    const gchar* icon_path =
+        g_file_test(icon_primary, G_FILE_TEST_EXISTS) ? icon_primary
+        : (g_file_test(icon_fallback, G_FILE_TEST_EXISTS) ? icon_fallback
+                                                          : nullptr);
+    if (icon_path != nullptr) {
+      gtk_window_set_default_icon_from_file(icon_path, nullptr);
+      gtk_window_set_icon_from_file(window, icon_path, nullptr);
+    }
+  }
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
