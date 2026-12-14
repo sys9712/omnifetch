@@ -457,6 +457,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get errorNetwork => '網路連線異常或逾時，請檢查網路狀態後重試。';
 
   @override
+  String get errorRateLimited =>
+      '平台暫時限制了未登入連線的請求次數（HTTP 429）。請於「設定」匯入已登入的 cookies.txt，或稍候／切換網路（代理）後重試。';
+
+  @override
   String get errorBinaryMissing => '找不到下載引擎執行檔（yt-dlp / FFmpeg），請至設定更新引擎。';
 
   @override
@@ -915,6 +919,10 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
 
   @override
   String get errorNetwork => '網路連線異常或逾時，請檢查網路狀態後重試。';
+
+  @override
+  String get errorRateLimited =>
+      '平台暫時限制了未登入連線的請求次數（HTTP 429）。請於「設定」匯入已登入的 cookies.txt，或稍候／切換網路（代理）後重試。';
 
   @override
   String get errorBinaryMissing => '找不到下載引擎執行檔（yt-dlp / FFmpeg），請至設定更新引擎。';

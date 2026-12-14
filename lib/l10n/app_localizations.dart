@@ -963,6 +963,12 @@ abstract class AppLocalizations {
   /// **'Network error or timeout. Please check your connection and retry.'**
   String get errorNetwork;
 
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate limited by the platform (HTTP 429). Please import a logged-in cookies.txt in Settings, or wait / switch network (proxy) and retry.'**
+  String get errorRateLimited;
+
   /// No description provided for @errorBinaryMissing.
   ///
   /// In en, this message translates to:

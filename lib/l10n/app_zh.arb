@@ -144,6 +144,7 @@
   "errorDrmProtected": "此內容受 DRM 保護，不支援下載。",
   "errorExtractorOutdated": "平台規則可能已改版，請至「設定」點擊「立即更新引擎」後重試。",
   "errorNetwork": "網路連線異常或逾時，請檢查網路狀態後重試。",
+  "errorRateLimited": "平台暫時限制了未登入連線的請求次數（HTTP 429）。請於「設定」匯入已登入的 cookies.txt，或稍候／切換網路（代理）後重試。",
   "errorBinaryMissing": "找不到下載引擎執行檔（yt-dlp / FFmpeg），請至設定更新引擎。",
   "errorUnknown": "下載失敗：{detail}"
 }

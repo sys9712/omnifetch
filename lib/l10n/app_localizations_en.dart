@@ -465,6 +465,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Network error or timeout. Please check your connection and retry.';
 
   @override
+  String get errorRateLimited =>
+      'Rate limited by the platform (HTTP 429). Please import a logged-in cookies.txt in Settings, or wait / switch network (proxy) and retry.';
+
+  @override
   String get errorBinaryMissing =>
       'Download engine binary (yt-dlp/FFmpeg) is missing. Try updating the engine in Settings.';
 

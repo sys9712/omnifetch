@@ -209,6 +209,7 @@ class ThreadsExtractor {
     final diagnostics = <String>[];
     var sawNetworkError = false;
     var sawLoginWall = false;
+    var sawRateLimit = false;
 
     for (final target in candidateUrls) {
       // 1. Try Dart Dio first.
@@ -226,6 +227,16 @@ class ThreadsExtractor {
         final status = res.statusCode ?? 0;
         final finalUri = res.realUri.toString();
         final contentType = res.headers.value('content-type') ?? '-';
+        if (status == 429) {
+          sawRateLimit = true;
+          logger.logDiagnostic(
+            'THREADS',
+            'dio RATE_LIMITED target=$target status=429 final=$finalUri '
+                'len=${html.length} (stopping further requests to avoid extending rate limit)',
+          );
+          diagnostics.add('dio(429, len=${html.length})');
+          break;
+        }
         if (html.isNotEmpty) {
           final info = parseHtml(
             html,
@@ -270,7 +281,9 @@ class ThreadsExtractor {
 
     // 2. On Desktop, fall back to system `curl` (native HTTP/2 + system TLS +
     //    system CA bundle + proxy env vars) in case Meta's edge rejects HTTP/1.1.
-    if (enableCurlFallback &&
+    //    Skip if already explicitly HTTP 429 rate-limited.
+    if (!sawRateLimit &&
+        enableCurlFallback &&
         (Platform.isLinux || Platform.isMacOS || Platform.isWindows)) {
       for (final target in candidateUrls) {
         final html = await _fetchWithCurl(
@@ -307,6 +320,14 @@ class ThreadsExtractor {
     }
 
     final diagSummary = diagnostics.take(6).join(', ');
+    if (sawRateLimit) {
+      logger.logDiagnostic('THREADS', 'FAIL rateLimited: $diagSummary');
+      throw EngineException(
+        AppErrorCode.rateLimited,
+        'Threads returned HTTP 429 Too Many Requests ($diagSummary). '
+        'Import logged-in cookies.txt in Settings or retry later / via proxy.',
+      );
+    }
     if (sawLoginWall) {
       logger.logDiagnostic('THREADS', 'FAIL loginRequired: $diagSummary');
       throw EngineException(

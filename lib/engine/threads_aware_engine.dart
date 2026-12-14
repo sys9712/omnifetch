@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:omnifetch/data/error_mapper.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/engine/threads_extractor.dart';
@@ -36,6 +37,9 @@ class ThreadsAwareEngine implements DownloaderEngine {
           proxyUrl: proxyUrl,
         );
       } on EngineException catch (e) {
+        if (e.code == AppErrorCode.rateLimited) {
+          rethrow;
+        }
         threadsError = e;
         logger.logDiagnostic(
           'ENGINE',

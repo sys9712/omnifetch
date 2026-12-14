@@ -9,6 +9,7 @@ enum AppErrorCode {
   drmProtected,
   extractorOutdated,
   network,
+  rateLimited,
   binaryMissing,
   unknown,
 }
@@ -26,6 +27,14 @@ class ErrorMapper {
         lower.contains('playready') ||
         lower.contains('this video is drm protected')) {
       return AppErrorCode.drmProtected;
+    }
+
+    if (lower.contains('http error 429') ||
+        lower.contains('status=429') ||
+        lower.contains('too many requests') ||
+        lower.contains('rate limit') ||
+        lower.contains('rate-limit')) {
+      return AppErrorCode.rateLimited;
     }
 
     if (lower.contains('sign in to confirm') ||
@@ -102,6 +111,8 @@ class ErrorMapper {
         return l10n.errorExtractorOutdated;
       case AppErrorCode.network:
         return l10n.errorNetwork;
+      case AppErrorCode.rateLimited:
+        return l10n.errorRateLimited;
       case AppErrorCode.binaryMissing:
         return l10n.errorBinaryMissing;
       case AppErrorCode.unknown:

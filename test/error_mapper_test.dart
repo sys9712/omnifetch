@@ -57,6 +57,15 @@ void main() {
       );
     });
 
+    test('detects HTTP 429 rate-limit errors before generic network fallback', () {
+      expect(
+        ErrorMapper.classify(
+          'ERROR: [generic] Unable to download webpage: HTTP Error 429: Too Many Requests',
+        ),
+        AppErrorCode.rateLimited,
+      );
+    });
+
     test('detects missing binary errors', () {
       expect(
         ErrorMapper.classify('yt-dlp binary not found'),
