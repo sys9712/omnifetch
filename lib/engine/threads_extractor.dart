@@ -6,6 +6,7 @@ import 'package:dio/io.dart';
 import 'package:omnifetch/data/error_mapper.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 
 /// Pure-Dart extractor for public Threads (`threads.com` / `threads.net`) posts.
 ///
@@ -154,14 +155,23 @@ class ThreadsExtractor {
     String? cookiesFile,
     String? proxyUrl,
   }) async {
-    final dio = _buildDio(proxyUrl);
+    final logger = DebugLogService.instance;
+    final dioClient = _buildDio(proxyUrl);
     final headers = await _buildHeaders(cookiesFile);
     var parsed = parseUrl(rawUrl);
+
+    logger.logDiagnostic(
+      'THREADS',
+      'extract start: cleanUrl=${parsed.cleanUrl} '
+          'user=${parsed.username ?? "-"} shortcode=${parsed.shortcode ?? "-"} '
+          'hasCookiesHeader=${headers.containsKey("Cookie")} '
+          'hasProxy=${proxyUrl != null && proxyUrl.trim().isNotEmpty}',
+    );
 
     // Follow short /share/ links to get the canonical post path.
     if (parsed.shortcode == null) {
       try {
-        final headRes = await dio.get<String>(
+        final headRes = await dioClient.get<String>(
           parsed.cleanUrl,
           options: Options(
             headers: headers,
@@ -171,10 +181,16 @@ class ThreadsExtractor {
           ),
         );
         final finalUrl = headRes.realUri.toString();
+        logger.logDiagnostic(
+          'THREADS',
+          'redirect probe: status=${headRes.statusCode} finalUrl=$finalUrl',
+        );
         if (finalUrl.isNotEmpty) {
           parsed = parseUrl(finalUrl);
         }
-      } catch (_) {}
+      } catch (e) {
+        logger.logDiagnostic('THREADS', 'redirect probe error: $e');
+      }
     }
 
     final candidateUrls = <String>[
@@ -197,7 +213,7 @@ class ThreadsExtractor {
     for (final target in candidateUrls) {
       // 1. Try Dart Dio first.
       try {
-        final res = await dio.get<String>(
+        final res = await dioClient.get<String>(
           target,
           options: Options(
             headers: headers,
@@ -208,6 +224,8 @@ class ThreadsExtractor {
         );
         final html = res.data ?? '';
         final status = res.statusCode ?? 0;
+        final finalUri = res.realUri.toString();
+        final contentType = res.headers.value('content-type') ?? '-';
         if (html.isNotEmpty) {
           final info = parseHtml(
             html,
@@ -215,16 +233,37 @@ class ThreadsExtractor {
             shortcode: parsed.shortcode,
             fallbackUsername: parsed.username,
           );
-          if (info != null) return info;
-          if (_looksLikeLoginWall(html, res.realUri.toString())) {
+          if (info != null) {
+            logger.logDiagnostic(
+              'THREADS',
+              'dio SUCCESS target=$target status=$status len=${html.length} '
+                  'formats=${info.videoFormats.length} playlist=${info.isPlaylist}',
+            );
+            return info;
+          }
+          if (_looksLikeLoginWall(html, finalUri)) {
             sawLoginWall = true;
           }
+          final summary = _summarizeHtml(html);
+          logger.logDiagnostic(
+            'THREADS',
+            'dio MISS target=$target status=$status final=$finalUri '
+                'ct=$contentType len=${html.length} $summary',
+          );
           diagnostics.add('dio($status, len=${html.length})');
         } else {
+          logger.logDiagnostic(
+            'THREADS',
+            'dio EMPTY target=$target status=$status final=$finalUri ct=$contentType',
+          );
           diagnostics.add('dio($status, empty)');
         }
       } catch (e) {
         sawNetworkError = true;
+        final errText = e is DioException
+            ? 'DioException(${e.type}, status=${e.response?.statusCode}, msg=${e.message}, err=${e.error})'
+            : e.toString();
+        logger.logDiagnostic('THREADS', 'dio ERROR target=$target $errText');
         diagnostics.add('dio(err=${e.runtimeType})');
       }
     }
@@ -246,32 +285,77 @@ class ThreadsExtractor {
             shortcode: parsed.shortcode,
             fallbackUsername: parsed.username,
           );
-          if (info != null) return info;
+          if (info != null) {
+            logger.logDiagnostic(
+              'THREADS',
+              'curl SUCCESS target=$target len=${html.length} '
+                  'formats=${info.videoFormats.length} playlist=${info.isPlaylist}',
+            );
+            return info;
+          }
           if (_looksLikeLoginWall(html, target)) {
             sawLoginWall = true;
           }
+          final summary = _summarizeHtml(html);
+          logger.logDiagnostic(
+            'THREADS',
+            'curl MISS target=$target len=${html.length} $summary',
+          );
           diagnostics.add('curl(len=${html.length})');
         }
       }
     }
 
-    final diagSummary = diagnostics.take(4).join(', ');
+    final diagSummary = diagnostics.take(6).join(', ');
     if (sawLoginWall) {
+      logger.logDiagnostic('THREADS', 'FAIL loginRequired: $diagSummary');
       throw EngineException(
         AppErrorCode.loginRequired,
         'Threads post requires login or cookies.txt ($diagSummary).',
       );
     }
     if (sawNetworkError && diagnostics.every((d) => d.contains('err='))) {
+      logger.logDiagnostic('THREADS', 'FAIL network: $diagSummary');
       throw EngineException(
         AppErrorCode.network,
         'Unable to reach Threads ($diagSummary).',
       );
     }
+    logger.logDiagnostic('THREADS', 'FAIL unavailable: $diagSummary');
     throw EngineException(
       AppErrorCode.unavailable,
       'Could not extract public video from Threads post ($diagSummary).',
     );
+  }
+
+  static String _summarizeHtml(String html) {
+    final titleMatch = RegExp(
+      r'<title[^>]*>(.*?)</title>',
+      dotAll: true,
+      caseSensitive: false,
+    ).firstMatch(html);
+    final title = (titleMatch?.group(1) ?? '-')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    final safeTitle = title.length > 80 ? '${title.substring(0, 80)}…' : title;
+    final hasVideo = html.contains('<video');
+    final hasSource = html.contains('<source');
+    final hasVv = html.contains('video_versions');
+    final hasThreadItems = html.contains('thread_items');
+    final hasOgVideo = html.contains('og:video');
+    final hasOgTitle = html.contains('og:title');
+    final hasMp4 = html.contains('.mp4');
+    final jsonScripts = RegExp(
+      r'<script[^>]*type="application/json"',
+      caseSensitive: false,
+    ).allMatches(html).length;
+    final ogTitle = _extractMetaContent(html, 'og:title') ?? '-';
+    final safeOgTitle =
+        ogTitle.length > 80 ? '${ogTitle.substring(0, 80)}…' : ogTitle;
+    return 'title="$safeTitle" ogTitle="$safeOgTitle" '
+        'flags(video=$hasVideo,source=$hasSource,vv=$hasVv,'
+        'threadItems=$hasThreadItems,ogVideo=$hasOgVideo,'
+        'ogTitle=$hasOgTitle,mp4=$hasMp4,jsonScripts=$jsonScripts)';
   }
 
   static bool _looksLikeLoginWall(String html, String finalUrl) {
@@ -287,6 +371,7 @@ class ThreadsExtractor {
     required Map<String, String> headers,
     String? proxyUrl,
   }) async {
+    final logger = DebugLogService.instance;
     try {
       final args = <String>[
         '-sS',
@@ -310,12 +395,18 @@ class ThreadsExtractor {
         stdoutEncoding: utf8,
         stderrEncoding: utf8,
       );
-      if (result.exitCode == 0) {
-        final out = result.stdout as String;
-        if (out.isNotEmpty) return out;
+      final out = result.stdout as String;
+      final err = (result.stderr as String).trim();
+      if (result.exitCode == 0 && out.isNotEmpty) {
+        return out;
       }
-    } catch (_) {
-      // `curl` not installed or failed; ignore.
+      logger.logDiagnostic(
+        'THREADS',
+        'curl FAILED target=$url exit=${result.exitCode} len=${out.length} '
+            'stderr=${err.length > 240 ? err.substring(0, 240) : err}',
+      );
+    } catch (e) {
+      logger.logDiagnostic('THREADS', 'curl EXCEPTION target=$url $e');
     }
     return null;
   }

@@ -373,7 +373,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get engineDownloadRetry => '下載／重試安裝引擎';
 
   @override
-  String get settingsAbout => '關於與版本更新';
+  String get settingsAbout => '關於';
+
+  @override
+  String get settingsDebug => '除錯與診斷日誌';
+
+  @override
+  String get debugModeTitle => '除錯模式（詳細記錄 Log 檔）';
+
+  @override
+  String get debugModeSubtitle => '將解析流程、HTTP 回應與錯誤細節寫入 Log 檔，並在錯誤訊息顯示除錯細節';
+
+  @override
+  String get debugLogFile => '除錯 Log 檔案位置';
+
+  @override
+  String get debugViewLog => '檢視／複製 Log';
+
+  @override
+  String get debugExportLog => '匯出至下載資料夾';
+
+  @override
+  String get debugOpenLog => '開啟 Log 檔';
+
+  @override
+  String get debugClearLog => '清除 Log';
+
+  @override
+  String get debugLogCopied => '已複製除錯 Log 到剪貼簿';
+
+  @override
+  String get debugLogCleared => '已清除除錯 Log';
+
+  @override
+  String get debugLogEmpty => '目前尚無除錯紀錄。請先開啟除錯模式後再重試一次解析。';
+
+  @override
+  String debugLogExported(String path) {
+    return '已匯出 Log 至：$path';
+  }
 
   @override
   String get appVersion => '應用程式版本';
@@ -795,7 +833,45 @@ class AppLocalizationsZhTw extends AppLocalizationsZh {
   String get engineDownloadRetry => '下載／重試安裝引擎';
 
   @override
-  String get settingsAbout => '關於與版本更新';
+  String get settingsAbout => '關於';
+
+  @override
+  String get settingsDebug => '除錯與診斷日誌';
+
+  @override
+  String get debugModeTitle => '除錯模式（詳細記錄 Log 檔）';
+
+  @override
+  String get debugModeSubtitle => '將解析流程、HTTP 回應與錯誤細節寫入 Log 檔，並在錯誤訊息顯示除錯細節';
+
+  @override
+  String get debugLogFile => '除錯 Log 檔案位置';
+
+  @override
+  String get debugViewLog => '檢視／複製 Log';
+
+  @override
+  String get debugExportLog => '匯出至下載資料夾';
+
+  @override
+  String get debugOpenLog => '開啟 Log 檔';
+
+  @override
+  String get debugClearLog => '清除 Log';
+
+  @override
+  String get debugLogCopied => '已複製除錯 Log 到剪貼簿';
+
+  @override
+  String get debugLogCleared => '已清除除錯 Log';
+
+  @override
+  String get debugLogEmpty => '目前尚無除錯紀錄。請先開啟除錯模式後再重試一次解析。';
+
+  @override
+  String debugLogExported(String path) {
+    return '已匯出 Log 至：$path';
+  }
 
   @override
   String get appVersion => '應用程式版本';

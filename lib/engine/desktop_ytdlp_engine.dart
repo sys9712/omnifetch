@@ -7,6 +7,7 @@ import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/desktop_binary_manager.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/engine/ytdlp_args_builder.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 
 /// Desktop (Windows / macOS / Linux) implementation of [DownloaderEngine]
 /// backed by local yt-dlp and FFmpeg processes.
@@ -29,12 +30,14 @@ class DesktopYtDlpEngine implements DownloaderEngine {
     String? cookiesFile,
     String? proxyUrl,
   }) async {
+    final logger = DebugLogService.instance;
     final ytDlpPath = await _binaryManager.resolveYtDlpPath();
     final args = YtDlpArgsBuilder.buildMetadataArgs(
       url,
       cookiesFile: cookiesFile,
       proxyUrl: proxyUrl,
     );
+    logger.log('YTDLP', 'fetchMetadata url=$url');
 
     final result = await Process.run(
       ytDlpPath,
@@ -45,11 +48,16 @@ class DesktopYtDlpEngine implements DownloaderEngine {
 
     if (result.exitCode != 0) {
       final stderrText = result.stderr.toString().trim();
+      logger.logDiagnostic(
+        'YTDLP',
+        'fetchMetadata exit=${result.exitCode} stderr=$stderrText',
+      );
       throw EngineException(ErrorMapper.classify(stderrText), stderrText);
     }
 
     final stdoutText = result.stdout.toString().trim();
     if (stdoutText.isEmpty) {
+      logger.logDiagnostic('YTDLP', 'fetchMetadata empty stdout');
       throw const EngineException(
         AppErrorCode.unavailable,
         'Empty metadata response from yt-dlp',
@@ -59,6 +67,7 @@ class DesktopYtDlpEngine implements DownloaderEngine {
     try {
       return MediaInfo.fromYtDlpJson(stdoutText, url);
     } catch (e) {
+      logger.logDiagnostic('YTDLP', 'fetchMetadata JSON parse error: $e');
       throw EngineException(AppErrorCode.unknown, 'Failed to parse metadata: $e');
     }
   }

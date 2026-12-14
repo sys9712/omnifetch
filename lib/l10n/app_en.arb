@@ -138,7 +138,24 @@
   "engineRequiredTitle": "Download Engine Required",
   "engineRequiredDesc": "The yt-dlp engine could not be downloaded or verified. Please check your internet connection and download the engine to continue.",
   "engineDownloadRetry": "Download Engine",
-  "settingsAbout": "About & App Updates",
+  "settingsAbout": "About",
+  "settingsDebug": "Diagnostics & Debug",
+  "debugModeTitle": "Debug Mode (Verbose Logs)",
+  "debugModeSubtitle": "Record detailed request/parser diagnostics to log file and show technical details on errors",
+  "debugLogFile": "Debug Log File",
+  "debugViewLog": "View / Copy Log",
+  "debugExportLog": "Export to Downloads",
+  "debugOpenLog": "Open Log File",
+  "debugClearLog": "Clear Log",
+  "debugLogCopied": "Debug log copied to clipboard",
+  "debugLogCleared": "Debug log cleared",
+  "debugLogEmpty": "No debug logs recorded yet. Enable Debug Mode and retry the action.",
+  "debugLogExported": "Exported log to: {path}",
+  "@debugLogExported": {
+    "placeholders": {
+      "path": { "type": "String" }
+    }
+  },
   "appVersion": "App Version",
   "checkAppUpdate": "Check for App Updates",
   "upToDate": "Already up to date",

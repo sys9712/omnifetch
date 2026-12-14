@@ -5,6 +5,7 @@ import 'package:omnifetch/data/error_mapper.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
 import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
@@ -341,25 +342,77 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
                   color: theme.colorScheme.errorContainer,
                   child: Padding(
                     padding: const EdgeInsets.all(14),
-                    child: Row(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          Icons.error_outline,
-                          color: theme.colorScheme.onErrorContainer,
-                        ),
-                        const SizedBox(width: AppSpacing.md),
-                        Expanded(
-                          child: Text(
-                            ErrorMapper.localizedMessage(
-                              l10n,
-                              _errorCode!,
-                              detail: _errorDetail,
-                            ),
-                            style: TextStyle(
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.error_outline,
                               color: theme.colorScheme.onErrorContainer,
                             ),
-                          ),
+                            const SizedBox(width: AppSpacing.md),
+                            Expanded(
+                              child: Text(
+                                ErrorMapper.localizedMessage(
+                                  l10n,
+                                  _errorCode!,
+                                  detail: _errorDetail,
+                                ),
+                                style: TextStyle(
+                                  color: theme.colorScheme.onErrorContainer,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
+                        if (settings.debugMode &&
+                            _errorDetail != null &&
+                            _errorDetail!.trim().isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface
+                                  .withValues(alpha: 0.22),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: SelectableText(
+                              _errorDetail!.trim(),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onErrorContainer,
+                                fontFamily: 'monospace',
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: TextButton.icon(
+                              style: TextButton.styleFrom(
+                                foregroundColor:
+                                    theme.colorScheme.onErrorContainer,
+                              ),
+                              onPressed: () async {
+                                final logs = await DebugLogService.instance
+                                    .readRecentLogs();
+                                final text = logs.trim().isNotEmpty
+                                    ? logs
+                                    : _errorDetail!.trim();
+                                await Clipboard.setData(
+                                  ClipboardData(text: text),
+                                );
+                                if (!context.mounted) return;
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text(l10n.debugLogCopied)),
+                                );
+                              },
+                              icon: const Icon(Icons.copy, size: 16),
+                              label: Text(l10n.debugViewLog),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),

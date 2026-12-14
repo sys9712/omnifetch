@@ -810,8 +810,80 @@ abstract class AppLocalizations {
   /// No description provided for @settingsAbout.
   ///
   /// In en, this message translates to:
-  /// **'About & App Updates'**
+  /// **'About'**
   String get settingsAbout;
+
+  /// No description provided for @settingsDebug.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics & Debug'**
+  String get settingsDebug;
+
+  /// No description provided for @debugModeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug Mode (Verbose Logs)'**
+  String get debugModeTitle;
+
+  /// No description provided for @debugModeSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Record detailed request/parser diagnostics to log file and show technical details on errors'**
+  String get debugModeSubtitle;
+
+  /// No description provided for @debugLogFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug Log File'**
+  String get debugLogFile;
+
+  /// No description provided for @debugViewLog.
+  ///
+  /// In en, this message translates to:
+  /// **'View / Copy Log'**
+  String get debugViewLog;
+
+  /// No description provided for @debugExportLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Export to Downloads'**
+  String get debugExportLog;
+
+  /// No description provided for @debugOpenLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Log File'**
+  String get debugOpenLog;
+
+  /// No description provided for @debugClearLog.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Log'**
+  String get debugClearLog;
+
+  /// No description provided for @debugLogCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug log copied to clipboard'**
+  String get debugLogCopied;
+
+  /// No description provided for @debugLogCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Debug log cleared'**
+  String get debugLogCleared;
+
+  /// No description provided for @debugLogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No debug logs recorded yet. Enable Debug Mode and retry the action.'**
+  String get debugLogEmpty;
+
+  /// No description provided for @debugLogExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Exported log to: {path}'**
+  String debugLogExported(String path);
 
   /// No description provided for @appVersion.
   ///

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omnifetch/data/database/app_database.dart';
 import 'package:omnifetch/data/models/media_info.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -30,6 +31,7 @@ class AppSettings {
     this.themeMode = ThemeMode.system,
     this.localeCode,
     this.autoCheckEngineUpdate = true,
+    this.debugMode = false,
   });
 
   final String downloadDir;
@@ -44,6 +46,7 @@ class AppSettings {
   final ThemeMode themeMode;
   final String? localeCode;
   final bool autoCheckEngineUpdate;
+  final bool debugMode;
 
   String? get effectiveCookiesFile =>
       cookiesFilePath.trim().isEmpty ? null : cookiesFilePath.trim();
@@ -71,6 +74,7 @@ class AppSettings {
     String? localeCode,
     bool clearLocale = false,
     bool? autoCheckEngineUpdate,
+    bool? debugMode,
   }) {
     return AppSettings(
       downloadDir: downloadDir ?? this.downloadDir,
@@ -85,6 +89,7 @@ class AppSettings {
       themeMode: themeMode ?? this.themeMode,
       localeCode: clearLocale ? null : (localeCode ?? this.localeCode),
       autoCheckEngineUpdate: autoCheckEngineUpdate ?? this.autoCheckEngineUpdate,
+      debugMode: debugMode ?? this.debugMode,
     );
   }
 }
@@ -110,6 +115,9 @@ class SettingsController extends StateNotifier<AppSettings> {
     final themeStr = await _db.getSetting('themeMode');
     final localeCode = await _db.getSetting('localeCode');
     final autoUpdateStr = await _db.getSetting('autoCheckEngineUpdate');
+    final debugModeStr = await _db.getSetting('debugMode');
+    final debugMode = debugModeStr == 'true';
+    DebugLogService.instance.setEnabled(debugMode);
 
     final resolvedDir = (savedDir != null && savedDir.isNotEmpty)
         ? savedDir
@@ -143,6 +151,7 @@ class SettingsController extends StateNotifier<AppSettings> {
       ),
       localeCode: (localeCode == null || localeCode.isEmpty) ? null : localeCode,
       autoCheckEngineUpdate: autoUpdateStr != 'false',
+      debugMode: debugMode,
     );
   }
 
@@ -210,6 +219,12 @@ class SettingsController extends StateNotifier<AppSettings> {
   Future<void> setAutoCheckEngineUpdate(bool enabled) async {
     state = state.copyWith(autoCheckEngineUpdate: enabled);
     await _db.setSetting('autoCheckEngineUpdate', enabled.toString());
+  }
+
+  Future<void> setDebugMode(bool enabled) async {
+    DebugLogService.instance.setEnabled(enabled);
+    state = state.copyWith(debugMode: enabled);
+    await _db.setSetting('debugMode', enabled.toString());
   }
 
   static Future<String> resolveDefaultDownloadDir() async {

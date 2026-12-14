@@ -1,13 +1,16 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:omnifetch/app.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/l10n/app_localizations.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/state/settings_controller.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
 import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
+import 'package:open_filex/open_filex.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -20,6 +23,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _proxyController = TextEditingController();
   String _engineVersion = '...';
   String _appVersion = '...';
+  String _debugLogPath = '';
   bool _updatingEngine = false;
   bool _proxySynced = false;
 
@@ -38,11 +42,102 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Future<void> _loadVersions() async {
     final engineVer = await ref.read(downloaderEngineProvider).getEngineVersion();
     final appVer = await ref.read(appUpdateServiceProvider).getCurrentVersion();
+    final logPath = await DebugLogService.instance.getLogFilePath();
     if (!mounted) return;
     setState(() {
       _engineVersion = engineVer;
       _appVersion = appVer;
+      _debugLogPath = logPath;
     });
+  }
+
+  Future<void> _viewDebugLog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final content = await DebugLogService.instance.readRecentLogs();
+    if (!mounted) return;
+    final display = content.trim().isEmpty ? l10n.debugLogEmpty : content;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.bug_report_outlined, size: 20),
+            const SizedBox(width: 8),
+            Expanded(child: Text(l10n.settingsDebug)),
+          ],
+        ),
+        content: SizedBox(
+          width: 680,
+          height: 420,
+          child: SingleChildScrollView(
+            child: SelectableText(
+              display,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          ),
+        ),
+        actions: [
+          if (content.trim().isNotEmpty)
+            FilledButton.tonalIcon(
+              onPressed: () async {
+                await Clipboard.setData(ClipboardData(text: content));
+                if (!ctx.mounted) return;
+                Navigator.of(ctx).pop();
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(l10n.debugLogCopied)),
+                );
+              },
+              icon: const Icon(Icons.copy, size: 16),
+              label: Text(l10n.debugViewLog),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: Text(MaterialLocalizations.of(ctx).closeButtonLabel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _exportDebugLog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final downloadDir = ref.read(settingsProvider).downloadDir;
+    final outPath =
+        await DebugLogService.instance.exportLogToDirectory(downloadDir);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          outPath != null
+              ? l10n.debugLogExported(outPath)
+              : l10n.debugLogEmpty,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openDebugLogFile() async {
+    final l10n = AppLocalizations.of(context)!;
+    final path = await DebugLogService.instance.getLogFilePath();
+    final content = await DebugLogService.instance.readRecentLogs();
+    if (!mounted) return;
+    if (content.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.debugLogEmpty)),
+      );
+      return;
+    }
+    await OpenFilex.open(path);
+  }
+
+  Future<void> _clearDebugLog() async {
+    final l10n = AppLocalizations.of(context)!;
+    await DebugLogService.instance.clearLogs();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.debugLogCleared)),
+    );
   }
 
   Future<void> _pickDownloadFolder() async {
@@ -556,7 +651,113 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 5. About
+                  // 5. Diagnostics & Debug
+                  _SettingsSectionCard(
+                    title: l10n.settingsDebug,
+                    icon: Icons.bug_report_outlined,
+                    children: [
+                      SwitchListTile(
+                        secondary: const Icon(Icons.developer_mode_outlined),
+                        title: Text(l10n.debugModeTitle),
+                        subtitle: Text(
+                          l10n.debugModeSubtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                        value: settings.debugMode,
+                        onChanged: controller.setDebugMode,
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.description_outlined,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        l10n.debugLogFile,
+                                        style: theme.textTheme.bodyLarge,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        _debugLogPath.isEmpty
+                                            ? 'omnifetch_debug.log'
+                                            : _debugLogPath,
+                                        style: theme.textTheme.bodySmall?.copyWith(
+                                          color:
+                                              theme.colorScheme.onSurfaceVariant,
+                                          fontFamily: 'monospace',
+                                        ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FilledButton.tonalIcon(
+                                  onPressed: _viewDebugLog,
+                                  icon: const Icon(
+                                    Icons.article_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.debugViewLog),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _exportDebugLog,
+                                  icon: const Icon(
+                                    Icons.save_alt_outlined,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.debugExportLog),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _openDebugLogFile,
+                                  icon: const Icon(
+                                    Icons.open_in_new,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.debugOpenLog),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _clearDebugLog,
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    size: 18,
+                                  ),
+                                  label: Text(l10n.debugClearLog),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // 6. About
                   _SettingsSectionCard(
                     title: l10n.settingsAbout,
                     icon: Icons.info_outline,

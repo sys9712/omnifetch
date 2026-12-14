@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
 import 'package:omnifetch/engine/threads_extractor.dart';
+import 'package:omnifetch/state/debug_log_service.dart';
 
 /// Decorator around [DownloaderEngine] that intercepts `threads.com` /
 /// `threads.net` URLs via [ThreadsExtractor] on both Desktop and Android,
@@ -25,6 +26,7 @@ class ThreadsAwareEngine implements DownloaderEngine {
     String? cookiesFile,
     String? proxyUrl,
   }) async {
+    final logger = DebugLogService.instance;
     EngineException? threadsError;
     if (ThreadsExtractor.isThreadsUrl(url)) {
       try {
@@ -35,8 +37,15 @@ class ThreadsAwareEngine implements DownloaderEngine {
         );
       } on EngineException catch (e) {
         threadsError = e;
-      } catch (_) {
-        // Fall back to yt-dlp in case upstream yt-dlp adds native support.
+        logger.logDiagnostic(
+          'ENGINE',
+          'ThreadsExtractor failed (${e.code.name}): ${e.rawMessage}; trying yt-dlp fallback...',
+        );
+      } catch (e) {
+        logger.logDiagnostic(
+          'ENGINE',
+          'ThreadsExtractor unexpected error: $e; trying yt-dlp fallback...',
+        );
       }
     }
 
@@ -46,7 +55,8 @@ class ThreadsAwareEngine implements DownloaderEngine {
         cookiesFile: cookiesFile,
         proxyUrl: proxyUrl,
       );
-    } catch (_) {
+    } catch (e) {
+      logger.logDiagnostic('ENGINE', 'yt-dlp fetchMetadata failed: $e');
       if (threadsError != null) {
         throw threadsError;
       }

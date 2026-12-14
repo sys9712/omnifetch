@@ -375,7 +375,47 @@ class AppLocalizationsEn extends AppLocalizations {
   String get engineDownloadRetry => 'Download Engine';
 
   @override
-  String get settingsAbout => 'About & App Updates';
+  String get settingsAbout => 'About';
+
+  @override
+  String get settingsDebug => 'Diagnostics & Debug';
+
+  @override
+  String get debugModeTitle => 'Debug Mode (Verbose Logs)';
+
+  @override
+  String get debugModeSubtitle =>
+      'Record detailed request/parser diagnostics to log file and show technical details on errors';
+
+  @override
+  String get debugLogFile => 'Debug Log File';
+
+  @override
+  String get debugViewLog => 'View / Copy Log';
+
+  @override
+  String get debugExportLog => 'Export to Downloads';
+
+  @override
+  String get debugOpenLog => 'Open Log File';
+
+  @override
+  String get debugClearLog => 'Clear Log';
+
+  @override
+  String get debugLogCopied => 'Debug log copied to clipboard';
+
+  @override
+  String get debugLogCleared => 'Debug log cleared';
+
+  @override
+  String get debugLogEmpty =>
+      'No debug logs recorded yet. Enable Debug Mode and retry the action.';
+
+  @override
+  String debugLogExported(String path) {
+    return 'Exported log to: $path';
+  }
 
   @override
   String get appVersion => 'App Version';
