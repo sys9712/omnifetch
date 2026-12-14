@@ -1,0 +1,125 @@
+import 'dart:async';
+
+import 'package:omnifetch/data/models/media_info.dart';
+import 'package:omnifetch/engine/downloader_engine.dart';
+import 'package:omnifetch/engine/threads_extractor.dart';
+
+/// Decorator around [DownloaderEngine] that intercepts `threads.com` /
+/// `threads.net` URLs via [ThreadsExtractor] on both Desktop and Android,
+/// falling back to the underlying `yt-dlp` engine if needed.
+class ThreadsAwareEngine implements DownloaderEngine {
+  ThreadsAwareEngine(
+    this._inner, {
+    ThreadsExtractor? threadsExtractor,
+  }) : _threadsExtractor = threadsExtractor ?? ThreadsExtractor();
+
+  final DownloaderEngine _inner;
+  final ThreadsExtractor _threadsExtractor;
+
+  @override
+  Future<void> initialize() => _inner.initialize();
+
+  @override
+  Future<MediaInfo> fetchMetadata(
+    String url, {
+    String? cookiesFile,
+    String? proxyUrl,
+  }) async {
+    if (ThreadsExtractor.isThreadsUrl(url)) {
+      try {
+        return await _threadsExtractor.extract(url);
+      } catch (_) {
+        // Fall back to yt-dlp in case upstream yt-dlp adds native support
+        // or the user provided cookies.txt for a restricted post.
+      }
+    }
+    return _inner.fetchMetadata(
+      url,
+      cookiesFile: cookiesFile,
+      proxyUrl: proxyUrl,
+    );
+  }
+
+  @override
+  Stream<DownloadProgressEvent> startDownload(
+    String taskId,
+    DownloadRequest request,
+  ) {
+    if (!ThreadsExtractor.isThreadsUrl(request.url)) {
+      return _inner.startDownload(taskId, request);
+    }
+
+    // For batch-pasted Threads URLs that skipped metadata analysis, resolve
+    // the direct MP4 URL on the fly before handing off to yt-dlp.
+    final controller = StreamController<DownloadProgressEvent>();
+    StreamSubscription<DownloadProgressEvent>? innerSub;
+
+    () async {
+      DownloadRequest effectiveRequest = request;
+      try {
+        controller.add(
+          DownloadProgressEvent(
+            taskId: taskId,
+            type: DownloadEventType.log,
+            rawLogLine: '[Threads] Resolving public Threads media URL...',
+          ),
+        );
+        final info = await _threadsExtractor.extract(request.url);
+        final resolvedUrl = info.isPlaylist && info.entries.isNotEmpty
+            ? info.entries.first.url
+            : info.url;
+        effectiveRequest = DownloadRequest(
+          url: resolvedUrl,
+          title: request.title == request.url ? info.title : request.title,
+          thumbnailUrl: request.thumbnailUrl ?? info.thumbnailUrl,
+          mode: request.mode,
+          outputDir: request.outputDir,
+          formatId: null,
+          audioFormatId: null,
+          audioStrategy: request.audioStrategy,
+          audioBitrateKbps: request.audioBitrateKbps,
+          videoContainer: request.videoContainer,
+          audioFormat: request.audioFormat,
+          embedThumbnail: request.embedThumbnail,
+          embedMetadata: request.embedMetadata,
+          subtitleLangs: request.subtitleLangs,
+          embedSubtitles: request.embedSubtitles,
+          clipStart: request.clipStart,
+          clipEnd: request.clipEnd,
+          filenameTemplate: request.filenameTemplate,
+          cookiesFile: request.cookiesFile,
+          proxyUrl: request.proxyUrl,
+        );
+      } catch (_) {
+        // Fall through to yt-dlp with original URL.
+      }
+
+      innerSub = _inner.startDownload(taskId, effectiveRequest).listen(
+        (event) {
+          if (!controller.isClosed) controller.add(event);
+        },
+        onError: (Object err, StackTrace st) {
+          if (!controller.isClosed) controller.addError(err, st);
+        },
+        onDone: () {
+          if (!controller.isClosed) controller.close();
+        },
+      );
+    }();
+
+    controller.onCancel = () {
+      innerSub?.cancel();
+    };
+
+    return controller.stream;
+  }
+
+  @override
+  Future<void> cancelDownload(String taskId) => _inner.cancelDownload(taskId);
+
+  @override
+  Future<String> getEngineVersion() => _inner.getEngineVersion();
+
+  @override
+  Future<EngineUpdateResult> updateEngine() => _inner.updateEngine();
+}

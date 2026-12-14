@@ -241,15 +241,32 @@ class _DiscoverScreenState extends ConsumerState<DiscoverScreen> {
         );
       }
     } else {
+      FormatOption? selectedVideo;
+      if (_mode == DownloadMode.video && _selectedVideoFormatId != null) {
+        for (final f in info.videoFormats) {
+          if (f.formatId == _selectedVideoFormatId) {
+            selectedVideo = f;
+            break;
+          }
+        }
+      }
+      final hasDirectUrl =
+          selectedVideo?.directUrl != null && selectedVideo!.directUrl!.isNotEmpty;
+      final isDirectMedia =
+          hasDirectUrl ||
+          (info.videoFormats.isNotEmpty &&
+              info.videoFormats.first.directUrl != null);
+
       requests.add(
         DownloadRequest(
-          url: info.url,
+          url: hasDirectUrl ? selectedVideo.directUrl! : info.url,
           title: info.title,
           thumbnailUrl: info.thumbnailUrl,
           mode: _mode,
           outputDir: settings.downloadDir,
-          formatId: _mode == DownloadMode.video ? _selectedVideoFormatId : null,
-          audioFormatId: _selectedAudioFormatId,
+          formatId:
+              (_mode == DownloadMode.video && !isDirectMedia) ? _selectedVideoFormatId : null,
+          audioFormatId: isDirectMedia ? null : _selectedAudioFormatId,
           audioStrategy: _audioStrategy,
           audioBitrateKbps: _selectedAudioBitrate,
           videoContainer: container,

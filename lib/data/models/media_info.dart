@@ -53,6 +53,7 @@ class FormatOption {
     this.tbr,
     this.asr,
     this.formatNote,
+    this.directUrl,
   });
 
   final String formatId;
@@ -68,6 +69,7 @@ class FormatOption {
   final double? tbr;
   final int? asr;
   final String? formatNote;
+  final String? directUrl;
 
   bool get hasVideo => vcodec != null && vcodec != 'none';
   bool get hasAudio => acodec != null && acodec != 'none';
