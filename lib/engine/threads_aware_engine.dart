@@ -25,19 +25,33 @@ class ThreadsAwareEngine implements DownloaderEngine {
     String? cookiesFile,
     String? proxyUrl,
   }) async {
+    EngineException? threadsError;
     if (ThreadsExtractor.isThreadsUrl(url)) {
       try {
-        return await _threadsExtractor.extract(url);
+        return await _threadsExtractor.extract(
+          url,
+          cookiesFile: cookiesFile,
+          proxyUrl: proxyUrl,
+        );
+      } on EngineException catch (e) {
+        threadsError = e;
       } catch (_) {
-        // Fall back to yt-dlp in case upstream yt-dlp adds native support
-        // or the user provided cookies.txt for a restricted post.
+        // Fall back to yt-dlp in case upstream yt-dlp adds native support.
       }
     }
-    return _inner.fetchMetadata(
-      url,
-      cookiesFile: cookiesFile,
-      proxyUrl: proxyUrl,
-    );
+
+    try {
+      return await _inner.fetchMetadata(
+        url,
+        cookiesFile: cookiesFile,
+        proxyUrl: proxyUrl,
+      );
+    } catch (_) {
+      if (threadsError != null) {
+        throw threadsError;
+      }
+      rethrow;
+    }
   }
 
   @override
@@ -64,7 +78,11 @@ class ThreadsAwareEngine implements DownloaderEngine {
             rawLogLine: '[Threads] Resolving public Threads media URL...',
           ),
         );
-        final info = await _threadsExtractor.extract(request.url);
+        final info = await _threadsExtractor.extract(
+          request.url,
+          cookiesFile: request.cookiesFile,
+          proxyUrl: request.proxyUrl,
+        );
         final resolvedUrl = info.isPlaylist && info.entries.isNotEmpty
             ? info.entries.first.url
             : info.url;

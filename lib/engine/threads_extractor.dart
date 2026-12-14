@@ -1,6 +1,8 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:dio/dio.dart';
+import 'package:dio/io.dart';
 import 'package:omnifetch/data/error_mapper.dart';
 import 'package:omnifetch/data/models/media_info.dart';
 import 'package:omnifetch/engine/downloader_engine.dart';
@@ -9,13 +11,19 @@ import 'package:omnifetch/engine/downloader_engine.dart';
 ///
 /// `yt-dlp` does not currently ship a built-in Threads extractor and falls back
 /// to its generic extractor, which often fails on Threads post URLs.
-/// This extractor queries the official public `/embed` page (and canonical post
-/// page as fallback) and parses `<video>` / embedded JSON `video_versions` /
-/// OpenGraph tags to resolve direct progressive MP4 CDN streams.
+/// This extractor queries the public `/embed` and canonical post pages using
+/// standard browser navigation headers (plus optional user-supplied `cookies.txt`
+/// and proxy settings, with a Desktop HTTP/2 `curl` fallback) and parses
+/// embedded JSON `video_versions`, `<video>`/`<source>` tags, OpenGraph tags,
+/// and escaped CDN `.mp4` URLs.
 class ThreadsExtractor {
-  ThreadsExtractor({Dio? dio}) : _dio = dio ?? Dio();
+  ThreadsExtractor({
+    this.dio,
+    this.enableCurlFallback = true,
+  });
 
-  final Dio _dio;
+  final Dio? dio;
+  final bool enableCurlFallback;
 
   static final RegExp _postPathRegex = RegExp(
     r'/(?:@([^/]+)/post|t)/([A-Za-z0-9_-]+)',
@@ -56,18 +64,109 @@ class ThreadsExtractor {
     );
   }
 
-  /// Fetches and parses a public Threads post into a standard [MediaInfo].
-  Future<MediaInfo> extract(String rawUrl) async {
+  /// Parses a Netscape-format `cookies.txt` string and returns a `Cookie`
+  /// header value containing cookies relevant to Threads / Instagram.
+  static String? parseNetscapeCookies(
+    String content, {
+    List<String> allowedDomains = const [
+      'threads.com',
+      'threads.net',
+      'instagram.com',
+    ],
+  }) {
+    final pairs = <String, String>{};
+    for (final rawLine in const LineSplitter().convert(content)) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final normalized =
+          line.startsWith('#HttpOnly_') ? line.substring(10) : line;
+      if (normalized.startsWith('#')) continue;
+      final parts = normalized.split('\t');
+      if (parts.length < 7) continue;
+      final domain = parts[0].toLowerCase().replaceFirst(RegExp(r'^\.'), '');
+      final name = parts[5].trim();
+      final value = parts[6].trim();
+      if (name.isEmpty) continue;
+      final matchesDomain = allowedDomains.any(
+        (d) => domain == d || domain.endsWith('.$d'),
+      );
+      if (matchesDomain) {
+        pairs[name] = value;
+      }
+    }
+    if (pairs.isEmpty) return null;
+    return pairs.entries.map((e) => '${e.key}=${e.value}').join('; ');
+  }
+
+  Dio _buildDio(String? proxyUrl) {
+    final existing = dio;
+    if (existing != null && (proxyUrl == null || proxyUrl.trim().isEmpty)) {
+      return existing;
+    }
+    final instance = Dio(
+      BaseOptions(
+        connectTimeout: const Duration(seconds: 15),
+        receiveTimeout: const Duration(seconds: 25),
+      ),
+    );
+    final trimmedProxy = proxyUrl?.trim();
+    if (trimmedProxy != null && trimmedProxy.isNotEmpty) {
+      final proxyUri = Uri.tryParse(trimmedProxy);
+      if (proxyUri != null && proxyUri.host.isNotEmpty) {
+        final hostPort = proxyUri.hasPort
+            ? '${proxyUri.host}:${proxyUri.port}'
+            : proxyUri.host;
+        instance.httpClientAdapter = IOHttpClientAdapter(
+          createHttpClient: () {
+            final client = HttpClient();
+            client.findProxy = (_) => 'PROXY $hostPort';
+            return client;
+          },
+        );
+      }
+    }
+    return instance;
+  }
+
+  Future<Map<String, String>> _buildHeaders(String? cookiesFile) async {
+    final headers = Map<String, String>.from(_defaultHeaders);
+    final path = cookiesFile?.trim();
+    if (path != null && path.isNotEmpty) {
+      try {
+        final file = File(path);
+        if (await file.exists()) {
+          final content = await file.readAsString();
+          final cookieHeader = parseNetscapeCookies(content);
+          if (cookieHeader != null && cookieHeader.isNotEmpty) {
+            headers['Cookie'] = cookieHeader;
+          }
+        }
+      } catch (_) {
+        // Ignore unreadable cookies file; proceed with public headers.
+      }
+    }
+    return headers;
+  }
+
+  /// Fetches and parses a Threads post into a standard [MediaInfo].
+  Future<MediaInfo> extract(
+    String rawUrl, {
+    String? cookiesFile,
+    String? proxyUrl,
+  }) async {
+    final dio = _buildDio(proxyUrl);
+    final headers = await _buildHeaders(cookiesFile);
     var parsed = parseUrl(rawUrl);
 
     // Follow short /share/ links to get the canonical post path.
     if (parsed.shortcode == null) {
       try {
-        final headRes = await _dio.get<String>(
+        final headRes = await dio.get<String>(
           parsed.cleanUrl,
           options: Options(
-            headers: _defaultHeaders,
+            headers: headers,
             followRedirects: true,
+            receiveTimeout: const Duration(seconds: 15),
             validateStatus: (s) => s != null && s < 500,
           ),
         );
@@ -79,46 +178,146 @@ class ThreadsExtractor {
     }
 
     final candidateUrls = <String>[
-      if (parsed.username != null && parsed.shortcode != null)
-        'https://www.threads.com/@${parsed.username}/post/${parsed.shortcode}/embed'
-      else if (parsed.shortcode != null)
+      if (parsed.username != null && parsed.shortcode != null) ...[
+        'https://www.threads.com/@${parsed.username}/post/${parsed.shortcode}/embed',
+        'https://www.threads.net/@${parsed.username}/post/${parsed.shortcode}/embed',
+      ] else if (parsed.shortcode != null) ...[
         'https://www.threads.com/t/${parsed.shortcode}/embed',
+        'https://www.threads.net/t/${parsed.shortcode}/embed',
+      ],
       parsed.cleanUrl,
       if (parsed.cleanUrl.contains('threads.com'))
         parsed.cleanUrl.replaceFirst('threads.com', 'threads.net'),
     ];
 
+    final diagnostics = <String>[];
+    var sawNetworkError = false;
+    var sawLoginWall = false;
+
     for (final target in candidateUrls) {
+      // 1. Try Dart Dio first.
       try {
-        final res = await _dio.get<String>(
+        final res = await dio.get<String>(
           target,
           options: Options(
-            headers: _defaultHeaders,
+            headers: headers,
             followRedirects: true,
-            receiveTimeout: const Duration(seconds: 15),
-            sendTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 25),
             validateStatus: (s) => s != null && s < 500,
           ),
         );
         final html = res.data ?? '';
-        if (html.isEmpty) continue;
-
-        final info = parseHtml(
-          html,
-          originalUrl: parsed.cleanUrl,
-          shortcode: parsed.shortcode,
-          fallbackUsername: parsed.username,
-        );
-        if (info != null) return info;
-      } catch (_) {
-        // Try next candidate endpoint.
+        final status = res.statusCode ?? 0;
+        if (html.isNotEmpty) {
+          final info = parseHtml(
+            html,
+            originalUrl: parsed.cleanUrl,
+            shortcode: parsed.shortcode,
+            fallbackUsername: parsed.username,
+          );
+          if (info != null) return info;
+          if (_looksLikeLoginWall(html, res.realUri.toString())) {
+            sawLoginWall = true;
+          }
+          diagnostics.add('dio($status, len=${html.length})');
+        } else {
+          diagnostics.add('dio($status, empty)');
+        }
+      } catch (e) {
+        sawNetworkError = true;
+        diagnostics.add('dio(err=${e.runtimeType})');
       }
     }
 
-    throw const EngineException(
+    // 2. On Desktop, fall back to system `curl` (native HTTP/2 + system TLS +
+    //    system CA bundle + proxy env vars) in case Meta's edge rejects HTTP/1.1.
+    if (enableCurlFallback &&
+        (Platform.isLinux || Platform.isMacOS || Platform.isWindows)) {
+      for (final target in candidateUrls) {
+        final html = await _fetchWithCurl(
+          target,
+          headers: headers,
+          proxyUrl: proxyUrl,
+        );
+        if (html != null && html.isNotEmpty) {
+          final info = parseHtml(
+            html,
+            originalUrl: parsed.cleanUrl,
+            shortcode: parsed.shortcode,
+            fallbackUsername: parsed.username,
+          );
+          if (info != null) return info;
+          if (_looksLikeLoginWall(html, target)) {
+            sawLoginWall = true;
+          }
+          diagnostics.add('curl(len=${html.length})');
+        }
+      }
+    }
+
+    final diagSummary = diagnostics.take(4).join(', ');
+    if (sawLoginWall) {
+      throw EngineException(
+        AppErrorCode.loginRequired,
+        'Threads post requires login or cookies.txt ($diagSummary).',
+      );
+    }
+    if (sawNetworkError && diagnostics.every((d) => d.contains('err='))) {
+      throw EngineException(
+        AppErrorCode.network,
+        'Unable to reach Threads ($diagSummary).',
+      );
+    }
+    throw EngineException(
       AppErrorCode.unavailable,
-      'Could not extract public video from Threads post (post may be private, image-only, or login-gated).',
+      'Could not extract public video from Threads post ($diagSummary).',
     );
+  }
+
+  static bool _looksLikeLoginWall(String html, String finalUrl) {
+    if (finalUrl.contains('/login')) return true;
+    final lower = html.toLowerCase();
+    return lower.contains('log in to threads') &&
+        !lower.contains('video_versions') &&
+        !lower.contains('<video');
+  }
+
+  Future<String?> _fetchWithCurl(
+    String url, {
+    required Map<String, String> headers,
+    String? proxyUrl,
+  }) async {
+    try {
+      final args = <String>[
+        '-sS',
+        '-L',
+        '--compressed',
+        '--max-time',
+        '25',
+      ];
+      final trimmedProxy = proxyUrl?.trim();
+      if (trimmedProxy != null && trimmedProxy.isNotEmpty) {
+        args.addAll(['--proxy', trimmedProxy]);
+      }
+      for (final entry in headers.entries) {
+        args.addAll(['-H', '${entry.key}: ${entry.value}']);
+      }
+      args.add(url);
+
+      final result = await Process.run(
+        Platform.isWindows ? 'curl.exe' : 'curl',
+        args,
+        stdoutEncoding: utf8,
+        stderrEncoding: utf8,
+      );
+      if (result.exitCode == 0) {
+        final out = result.stdout as String;
+        if (out.isNotEmpty) return out;
+      }
+    } catch (_) {
+      // `curl` not installed or failed; ignore.
+    }
+    return null;
   }
 
   /// Parses Threads HTML (embed page or full post page) into [MediaInfo].
@@ -146,6 +345,12 @@ class ThreadsExtractor {
 
     if (ogVideo != null && ogVideo.isNotEmpty && !videoUrls.contains(ogVideo)) {
       videoUrls.add(ogVideo);
+    }
+
+    // 3. Resilient fallback: extract escaped CDN `.mp4` URLs from raw HTML/JSON
+    //    in case Meta changes the outer JSON wrapper structure.
+    if (videoUrls.isEmpty) {
+      videoUrls.addAll(_extractEscapedMp4Urls(html));
     }
 
     if (videoUrls.isEmpty) return null;
@@ -219,8 +424,8 @@ class ThreadsExtractor {
         final decoded = jsonDecode(body);
         _walkJson(decoded, (map) {
           final code = map['code']?.toString();
-          final hasVideos = _hasVideoPayload(map);
-          if (!hasVideos) return;
+          final mediaContainer = _resolveMediaContainer(map);
+          if (mediaContainer == null) return;
           if (shortcode != null && code == shortcode) {
             matchedPost ??= map;
           } else {
@@ -234,10 +439,11 @@ class ThreadsExtractor {
     final post = matchedPost ?? fallbackVideoPost;
     if (post == null) return null;
 
-    final userMap = post['user'];
+    final mediaHost = _resolveMediaContainer(post) ?? post;
+    final userMap = post['user'] ?? mediaHost['user'];
     final username = (userMap is Map ? userMap['username']?.toString() : null) ??
         fallbackUsername;
-    final captionMap = post['caption'];
+    final captionMap = post['caption'] ?? mediaHost['caption'];
     final captionText =
         captionMap is Map ? captionMap['text']?.toString() : null;
     final title = _cleanTitle(
@@ -245,10 +451,10 @@ class ThreadsExtractor {
       fallbackUsername: username,
       shortcode: shortcode ?? post['code']?.toString(),
     );
-    final thumb = _extractThumbnail(post);
+    final thumb = _extractThumbnail(mediaHost) ?? _extractThumbnail(post);
 
     // Check carousel_media for multi-video posts first.
-    final carousel = post['carousel_media'];
+    final carousel = mediaHost['carousel_media'];
     if (carousel is List && carousel.isNotEmpty) {
       final entries = <PlaylistEntry>[];
       for (var i = 0; i < carousel.length; i++) {
@@ -297,7 +503,7 @@ class ThreadsExtractor {
       }
     }
 
-    final formats = _parseVideoVersions(post['video_versions']);
+    final formats = _parseVideoVersions(mediaHost['video_versions']);
     if (formats.isEmpty) return null;
 
     return MediaInfo(
@@ -308,6 +514,31 @@ class ThreadsExtractor {
       thumbnailUrl: thumb,
       videoFormats: formats,
     );
+  }
+
+  /// Resolves the map containing `video_versions` or `carousel_media`,
+  /// including nested `quoted_post`, `reposted_post`, or `linked_inline_media`.
+  static Map<String, dynamic>? _resolveMediaContainer(
+    Map<String, dynamic> map,
+  ) {
+    if (_hasVideoPayload(map)) return map;
+    final textPostInfo = map['text_post_app_info'];
+    if (textPostInfo is Map<String, dynamic>) {
+      final shareInfo = textPostInfo['share_info'];
+      if (shareInfo is Map<String, dynamic>) {
+        for (final key in ['quoted_post', 'reposted_post']) {
+          final nested = shareInfo[key];
+          if (nested is Map<String, dynamic> && _hasVideoPayload(nested)) {
+            return nested;
+          }
+        }
+      }
+      final inlineMedia = textPostInfo['linked_inline_media'];
+      if (inlineMedia is Map<String, dynamic> && _hasVideoPayload(inlineMedia)) {
+        return inlineMedia;
+      }
+    }
+    return null;
   }
 
   static bool _hasVideoPayload(Map<String, dynamic> map) {
@@ -402,6 +633,29 @@ class ThreadsExtractor {
     return urls;
   }
 
+  static List<String> _extractEscapedMp4Urls(String html) {
+    final regex = RegExp(
+      r'"url"\s*:\s*"(https?:\\?/\\?/[^"]*?(?:cdninstagram\.com|fbcdn\.net)[^"]*?\.mp4[^"]*)"',
+      caseSensitive: false,
+    );
+    final seen = <String>{};
+    final urls = <String>[];
+    for (final m in regex.allMatches(html)) {
+      final raw = m.group(1);
+      if (raw == null) continue;
+      final unescaped = _unescapeHtml(
+        raw
+            .replaceAll(r'\/', '/')
+            .replaceAll(r'\u0026', '&')
+            .replaceAll(r'\u003d', '='),
+      );
+      if (seen.add(unescaped)) {
+        urls.add(unescaped);
+      }
+    }
+    return urls;
+  }
+
   static String? _extractMetaContent(String html, String property) {
     final escaped = RegExp.escape(property);
     final regex1 = RegExp(
@@ -445,9 +699,12 @@ class ThreadsExtractor {
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 '
         '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
     'Accept':
-        'text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8',
+        'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
     'Accept-Language': 'zh-TW,zh;q=0.9,en-US;q=0.8,en;q=0.7',
+    'Sec-Fetch-Site': 'none',
     'Sec-Fetch-Mode': 'navigate',
+    'Sec-Fetch-User': '?1',
     'Sec-Fetch-Dest': 'document',
+    'Upgrade-Insecure-Requests': '1',
   };
 }

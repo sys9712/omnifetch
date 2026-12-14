@@ -8,7 +8,6 @@ import 'package:omnifetch/state/providers.dart';
 import 'package:omnifetch/state/settings_controller.dart';
 import 'package:omnifetch/ui/theme/app_tokens.dart';
 import 'package:omnifetch/ui/widgets/ambient_backdrop.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -22,7 +21,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   String _engineVersion = '...';
   String _appVersion = '...';
   bool _updatingEngine = false;
-  bool _checkingAppUpdate = false;
   bool _proxySynced = false;
 
   @override
@@ -89,37 +87,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       );
     } finally {
       if (mounted) setState(() => _updatingEngine = false);
-    }
-  }
-
-  Future<void> _checkAppUpdate() async {
-    setState(() => _checkingAppUpdate = true);
-    final l10n = AppLocalizations.of(context)!;
-    try {
-      final info = await ref.read(appUpdateServiceProvider).checkForUpdates();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            info.hasUpdate
-                ? l10n.updateAvailable(info.latestVersion)
-                : l10n.upToDate,
-          ),
-          action: (info.hasUpdate && info.releaseUrl != null)
-              ? SnackBarAction(
-                  label: 'GitHub',
-                  onPressed: () {
-                    final uri = Uri.tryParse(info.releaseUrl!);
-                    if (uri != null) {
-                      launchUrl(uri, mode: LaunchMode.externalApplication);
-                    }
-                  },
-                )
-              : null,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _checkingAppUpdate = false);
     }
   }
 
@@ -589,20 +556,23 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
                   const SizedBox(height: 16),
 
-                  // 5. About & App Updates
+                  // 5. About
                   _SettingsSectionCard(
                     title: l10n.settingsAbout,
                     icon: Icons.info_outline,
                     children: [
-                      _ResponsiveActionTile(
-                        isCompact: isCompact,
-                        icon: Icons.verified_outlined,
-                        title: l10n.appVersion,
-                        subtitle: '$_appVersion · GNU GPLv3',
-                        action: OutlinedButton.icon(
-                          onPressed: _checkingAppUpdate ? null : _checkAppUpdate,
-                          icon: const Icon(Icons.update, size: 18),
-                          label: Text(l10n.checkAppUpdate),
+                      ListTile(
+                        leading: Icon(
+                          Icons.verified_outlined,
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        title: Text(l10n.appVersion),
+                        subtitle: Text(
+                          '$_appVersion · GNU GPLv3',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            fontFamily: 'monospace',
+                          ),
                         ),
                       ),
                     ],
